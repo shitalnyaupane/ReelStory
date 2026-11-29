@@ -16,7 +16,7 @@ function escapeXml(unsafe: string): string {
 
 function renderStars(element: StoryElement): string {
   const rating = element.ratingValue ?? 5;
-  const { x, y, width, height } = element.rect;
+  const { x, y, width } = element.rect;
   const starFill = element.style.fill || '#E6A94B';
   const starSize = 36;
   const gap = 14;
@@ -68,25 +68,28 @@ export function renderStoryDocumentToSvg(
 
   let defs = `
     <defs>
-      <!-- Poster Shadow Filter -->
       <filter id="story-shadow" x="-20%" y="-20%" width="150%" height="150%">
         <feDropShadow dx="0" dy="24" stdDeviation="30" flood-color="#000000" flood-opacity="0.65" />
       </filter>
 
-      <!-- Film Grain Filter -->
       <filter id="film-grain">
         <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" result="noise" />
         <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.05 0" />
         <feComposite operator="in" in2="SourceGraphic" />
       </filter>
-
-      <!-- Poster Rounded Clip -->
-      <clipPath id="poster-clip">
-        <rect x="0" y="0" width="${Math.round(width * 0.62)}" height="${Math.round(width * 0.62 * 1.35)}" rx="16" ry="16" />
-      </clipPath>
   `;
 
-  // Background gradient if specified
+  for (const el of doc.elements) {
+    if (el.type === 'poster') {
+      const radius = el.style.borderRadius ?? 16;
+      defs += `
+        <clipPath id="poster-clip-${el.id}">
+          <rect x="0" y="0" width="${el.rect.width}" height="${el.rect.height}" rx="${radius}" ry="${radius}" />
+        </clipPath>
+      `;
+    }
+  }
+
   let bgFill = backgroundColor;
   if (backgroundGradient && backgroundGradient.includes('linear-gradient')) {
     defs += `
@@ -107,15 +110,14 @@ export function renderStoryDocumentToSvg(
 
     switch (el.type) {
       case 'poster': {
-        const posterW = elW;
-        const posterH = elH;
+        const radius = el.style.borderRadius ?? 16;
         elementsSvg += `
           <g id="${el.id}" transform="translate(${x}, ${y})" filter="url(#story-shadow)">
-            <rect width="${posterW}" height="${posterH}" rx="16" ry="16" fill="#14161A" />
-            <g clip-path="url(#poster-clip)">
-              <image href="${escapeXml(el.content || '')}" width="${posterW}" height="${posterH}" preserveAspectRatio="xMidYMid slice" />
+            <rect width="${elW}" height="${elH}" rx="${radius}" ry="${radius}" fill="#14161A" />
+            <g clip-path="url(#poster-clip-${el.id})">
+              <image href="${escapeXml(el.content || '')}" width="${elW}" height="${elH}" preserveAspectRatio="xMidYMid slice" />
             </g>
-            <rect width="${posterW}" height="${posterH}" rx="16" ry="16" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
+            <rect width="${elW}" height="${elH}" rx="${radius}" ry="${radius}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
           </g>
         `;
         break;
@@ -138,7 +140,6 @@ export function renderStoryDocumentToSvg(
         const opacity = style.opacity ?? 1;
         const fontFamily = style.fontFamily || '"Inter", sans-serif';
 
-        // Calculate line wrapping based on width & fontSize
         const approxCharsPerLine = Math.floor(elW / (fontSize * 0.52));
         const lines = wrapText(el.content || '', Math.max(16, approxCharsPerLine));
         const lineHeight = fontSize * 1.25;
@@ -172,11 +173,9 @@ export function renderStoryDocumentToSvg(
     }
   }
 
-  // Safe zones visualization overlay (for editor mode)
   let safeZonesSvg = '';
   if (options.showSafeZones) {
     safeZonesSvg = `
-      <!-- Instagram Safe Zones (250px top & bottom) -->
       <rect x="0" y="0" width="${width}" height="250" fill="rgba(255, 60, 60, 0.12)" />
       <line x1="0" y1="250" x2="${width}" y2="250" stroke="rgba(255, 60, 60, 0.4)" stroke-dasharray="8 8" />
       <text x="20" y="240" fill="rgba(255, 120, 120, 0.8)" font-family="monospace" font-size="20">INSTAGRAM SAFE ZONE (TOP 250PX)</text>
@@ -195,15 +194,9 @@ export function renderStoryDocumentToSvg(
   height="${height}"
 >
   ${defs}
-  <!-- Canvas Background -->
   <rect width="${width}" height="${height}" fill="${bgFill}" />
-
-  <!-- Story Elements -->
   ${elementsSvg}
-
-  <!-- Grain Overlay -->
   <rect width="${width}" height="${height}" fill="#FFFFFF" filter="url(#film-grain)" pointer-events="none" />
-
   ${safeZonesSvg}
 </svg>`;
 }

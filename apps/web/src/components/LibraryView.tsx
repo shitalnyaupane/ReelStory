@@ -36,7 +36,6 @@ export function LibraryView({
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'rating' | 'title'>('newest');
   const [selectedMovieForHistory, setSelectedMovieForHistory] = useState<Movie | null>(null);
 
-  // Group activities by movieId
   const activitiesByMovieId = useMemo(() => {
     const map = new Map<string, FilmActivity[]>();
     for (const act of activities) {
@@ -45,19 +44,16 @@ export function LibraryView({
       }
       map.get(act.movieId)!.push(act);
     }
-    // Sort activities for each movie newest watched first
     map.forEach((list) => {
       list.sort((a, b) => (b.watchedDate || b.loggedDate).localeCompare(a.watchedDate || a.loggedDate));
     });
     return map;
   }, [activities]);
 
-  // Filtered and sorted movie list
   const filteredMovies = useMemo(() => {
     return movies.filter((movie) => {
       const movieActs = activitiesByMovieId.get(movie.id) || [];
 
-      // Category filter
       if (selectedCategory === 'reviewed') {
         const hasReview = movieActs.some((a) => Boolean(a.reviewText && a.reviewText.trim().length > 0));
         if (!hasReview) return false;
@@ -66,7 +62,6 @@ export function LibraryView({
         if (!hasLike) return false;
       }
 
-      // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesTitle = movie.title.toLowerCase().includes(q);
@@ -96,7 +91,6 @@ export function LibraryView({
 
   return (
     <div className="w-full flex flex-col gap-8 animate-fade-in">
-      {/* Header & Controls */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-6">
         <div>
           <span className="font-body text-xs tracking-eyebrow uppercase text-accent font-medium mb-1 block">
@@ -119,9 +113,7 @@ export function LibraryView({
         </button>
       </div>
 
-      {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
-        {/* Category tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
           {(
             [
@@ -150,7 +142,6 @@ export function LibraryView({
           })}
         </div>
 
-        {/* Search & Sort */}
         <div className="flex items-center gap-3">
           <div className="relative flex-1 sm:w-64">
             <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -179,7 +170,6 @@ export function LibraryView({
         </div>
       </div>
 
-      {/* Movie Grid */}
       {filteredMovies.length === 0 ? (
         <div className="py-20 text-center flex flex-col items-center justify-center border border-dashed border-line rounded-md">
           <Film className="w-10 h-10 text-muted/40 mb-3" />
@@ -207,9 +197,7 @@ export function LibraryView({
                 key={movie.id}
                 className="group relative flex flex-col bg-surface border border-line rounded-md p-2.5 transition-all duration-300 hover:border-accent hover:-translate-y-1 shadow-level0 hover:shadow-level1"
               >
-                {/* Poster container */}
                 <div className="relative aspect-[2/3] w-full rounded-sm overflow-hidden bg-elev border border-white/10 shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={movie.posterUrl}
                     alt={`Poster for ${movie.title} (${movie.releaseYear})`}
@@ -217,7 +205,6 @@ export function LibraryView({
                     loading="lazy"
                   />
 
-                  {/* Multiple watches badge */}
                   {watchCount > 1 && (
                     <button
                       type="button"
@@ -233,7 +220,6 @@ export function LibraryView({
                     </button>
                   )}
 
-                  {/* Hover overlay with Create Story CTA */}
                   <div className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
                     <button
                       type="button"
@@ -246,7 +232,6 @@ export function LibraryView({
                   </div>
                 </div>
 
-                {/* Info & Metadata */}
                 <div className="mt-2.5 flex flex-col gap-1 px-1">
                   <h4 className="font-body font-medium text-sm text-text truncate group-hover:text-accent transition-colors">
                     {movie.title}
@@ -273,7 +258,6 @@ export function LibraryView({
         </div>
       )}
 
-      {/* Multiple Watch History Modal Drawer */}
       {selectedMovieForHistory && (
         <div
           role="dialog"
@@ -358,3 +342,4 @@ export function LibraryView({
     </div>
   );
 }
+

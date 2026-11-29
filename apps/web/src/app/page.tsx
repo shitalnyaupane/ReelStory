@@ -9,22 +9,32 @@ import { TemplateCard } from '@/components/TemplateCard';
 import { StoryCardPreview } from '@/components/StoryCardPreview';
 import { ImportModal } from '@/components/ImportModal';
 import { LibraryView } from '@/components/LibraryView';
+import { TopFourPickerModal } from '@/components/TopFourPickerModal';
 import { mockRecentWatches, type FilmWithActivity } from '@/data/mockFilms';
 import { storyTemplates, type TemplatePreset } from '@reelstory/ui-tokens';
 import { IndexedDbStorageAdapter } from '@reelstory/storage';
+import type { SingleFilmLayout } from '@reelstory/templates';
 import type { Movie, FilmActivity } from '@reelstory/validation';
-import { Flame, Film, Sparkles, ShieldCheck } from 'lucide-react';
+import { Flame, Film, Sparkles, ShieldCheck, Grid2X2 } from 'lucide-react';
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState('home');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isTopFourModalOpen, setIsTopFourModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  // Storage and Library State
+  const [generatorMode, setGeneratorMode] = useState<'single' | 'top4'>('single');
+  const [singleLayout, setSingleLayout] = useState<SingleFilmLayout>('spotlight');
+  const [topFourTitle, setTopFourTitle] = useState('TOP FOUR FAVORITES');
+
   const storage = useMemo(() => new IndexedDbStorageAdapter(), []);
   const [movies, setMovies] = useState<Movie[]>(() => mockRecentWatches.map((w) => w.movie));
   const [activities, setActivities] = useState<FilmActivity[]>(() =>
     mockRecentWatches.map((w) => w.activity)
+  );
+
+  const [topFourFilms, setTopFourFilms] = useState<Movie[]>(() =>
+    mockRecentWatches.slice(0, 4).map((w) => w.movie)
   );
 
   const [selectedFilm, setSelectedFilm] = useState<FilmWithActivity>(
@@ -62,7 +72,6 @@ export default function HomePage() {
     }
   );
 
-  // Initialize and load from local IndexedDB
   useEffect(() => {
     async function loadStored() {
       try {
@@ -73,8 +82,8 @@ export default function HomePage() {
         if (storedMovies.length > 0 && storedActivities.length > 0) {
           setMovies(storedMovies);
           setActivities(storedActivities);
+          setTopFourFilms(storedMovies.slice(0, 4));
 
-          // Find latest activity
           const latestAct = storedActivities[0];
           if (latestAct) {
             const correspondingMovie = storedMovies.find((m) => m.id === latestAct.movieId);
@@ -83,7 +92,6 @@ export default function HomePage() {
             }
           }
         } else {
-          // Seed initial mock films into IndexedDB for immediate exploration
           const seedMovies = mockRecentWatches.map((w) => w.movie);
           const seedActivities = mockRecentWatches.map((w) => w.activity);
           await storage.saveMovies(seedMovies);
@@ -98,6 +106,7 @@ export default function HomePage() {
 
   const handleCreateStory = (item: FilmWithActivity) => {
     setSelectedFilm(item);
+    setGeneratorMode('single');
     setActiveTab('home');
     setStatusMessage(`Loaded "${item.movie.title}" into story studio.`);
     setTimeout(() => setStatusMessage(null), 3500);
@@ -111,7 +120,6 @@ export default function HomePage() {
     setMovies(mergedMovies);
     setActivities(mergedActivities);
 
-    // Save to local IndexedDB
     try {
       await storage.saveMovies(mergedMovies);
       await storage.saveActivities(mergedActivities);
@@ -130,7 +138,6 @@ export default function HomePage() {
     setTimeout(() => setStatusMessage(null), 4000);
   };
 
-  // Convert current activities into recent watches format
   const recentWatchesList: FilmWithActivity[] = useMemo(() => {
     const movieMap = new Map(movies.map((m) => [m.id, m]));
     const result: FilmWithActivity[] = [];
@@ -148,13 +155,10 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-bg text-text flex flex-col md:flex-row">
-      {/* 76px Fixed Icon Navigation Rail */}
       <SidebarRail activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {/* Main Content Area */}
       <div className="flex-1 md:pl-[76px] flex flex-col">
         <main className="w-full max-w-[1180px] mx-auto px-5 sm:px-8 md:px-10 py-10 sm:py-14 flex flex-col gap-12 sm:gap-14">
-          {/* Status toast if active */}
           {statusMessage && (
             <div
               role="status"
@@ -165,7 +169,6 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Conditional View Rendering: Library View vs Studio Home */}
           {activeTab === 'movies' ? (
             <LibraryView
               movies={movies}
@@ -175,9 +178,7 @@ export default function HomePage() {
             />
           ) : (
             <>
-              {/* Hero Section */}
               <header className="relative pt-2 pb-4">
-                {/* Ambient teal glow behind hero */}
                 <div
                   className="absolute -top-12 -left-12 w-96 h-96 rounded-full bg-glow blur-[100px] pointer-events-none -z-10"
                   aria-hidden="true"
@@ -198,7 +199,6 @@ export default function HomePage() {
                     cinematic Instagram stories. Local-first, completely free, without watermarks.
                   </p>
 
-                  {/* Engagement stats row */}
                   <div className="flex items-center gap-6 sm:gap-8 pt-4 border-t border-line/60 mt-2 flex-wrap">
                     <div className="flex items-center gap-2">
                       <Flame className="w-4 h-4 text-accent" aria-hidden="true" />
@@ -221,7 +221,6 @@ export default function HomePage() {
                 </div>
               </header>
 
-              {/* Story Prompt Strip (Main engagement hook for latest watch) */}
               {recentWatchesList[0] && (
                 <StoryPromptStrip
                   item={recentWatchesList[0]}
@@ -229,61 +228,134 @@ export default function HomePage() {
                 />
               )}
 
-              {/* Interactive Live Studio Preview & Template Selector */}
               <section
                 aria-labelledby="story-studio-heading"
                 className="w-full bg-surface/50 border border-line rounded-lg p-6 sm:p-8 flex flex-col lg:flex-row gap-10 items-center justify-between"
               >
                 <div className="flex-1 flex flex-col gap-6 w-full">
                   <div>
-                    <span className="font-body text-xs tracking-eyebrow uppercase text-accent font-medium mb-1 block">
-                      Interactive Preview
-                    </span>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-body text-xs tracking-eyebrow uppercase text-accent font-medium block">
+                        Story Studio Engine
+                      </span>
+
+                      <div className="flex items-center gap-1.5 bg-elev border border-line rounded-pill p-1">
+                        <button
+                          type="button"
+                          onClick={() => setGeneratorMode('single')}
+                          className={`px-3 py-1 rounded-pill text-xs font-medium transition-all ${
+                            generatorMode === 'single'
+                              ? 'bg-accent text-on-accent font-semibold shadow-sm'
+                              : 'text-muted hover:text-text'
+                          }`}
+                        >
+                          Single Film
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGeneratorMode('top4')}
+                          className={`px-3 py-1 rounded-pill text-xs font-medium transition-all flex items-center gap-1 ${
+                            generatorMode === 'top4'
+                              ? 'bg-accent text-on-accent font-semibold shadow-sm'
+                              : 'text-muted hover:text-text'
+                          }`}
+                        >
+                          <Grid2X2 className="w-3 h-3" />
+                          <span>Top Four</span>
+                        </button>
+                      </div>
+                    </div>
+
                     <h2 id="story-studio-heading" className="font-display text-3xl font-medium text-text">
-                      Choose a Design Direction
+                      {generatorMode === 'single'
+                        ? selectedFilm.movie.title
+                        : topFourTitle}
                     </h2>
-                    <p className="text-muted text-sm mt-1">
-                      Select a template to instantly art-direct your story card for{' '}
-                      <strong className="text-text font-medium">{selectedFilm.movie.title}</strong>.
+                    <p className="text-muted text-sm mt-0.5">
+                      {generatorMode === 'single'
+                        ? 'Select a layout and color template for this film story card.'
+                        : '2 × 2 poster grid composition featuring your 4 chosen films.'}
                     </p>
                   </div>
 
-                  {/* 4 Story Templates from DESIGN.md */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {Object.values(storyTemplates).map((template) => (
-                      <TemplateCard
-                        key={template.id}
-                        template={template}
-                        isSelected={selectedTemplate.id === template.id}
-                        onSelect={(tmpl) => setSelectedTemplate(tmpl)}
-                      />
-                    ))}
-                  </div>
+                  {generatorMode === 'single' && (
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-mono uppercase text-muted tracking-wider">
+                        Layout Composition
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {(
+                          [
+                            { id: 'spotlight', label: 'Spotlight' },
+                            { id: 'cinematic', label: 'Cinematic' },
+                            { id: 'review', label: 'Review Focus' },
+                            { id: 'minimal', label: 'Minimal Card' },
+                          ] as const
+                        ).map((variant) => (
+                          <button
+                            key={variant.id}
+                            type="button"
+                            onClick={() => setSingleLayout(variant.id)}
+                            className={`py-2 px-3 rounded-md border text-xs font-medium transition-all text-center ${
+                              singleLayout === variant.id
+                                ? 'bg-surface border-accent text-accent font-semibold shadow-sm'
+                                : 'bg-surface/50 border-line text-muted hover:text-text hover:border-line/80'
+                            }`}
+                          >
+                            {variant.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                  <div className="pt-2 flex items-center justify-between">
-                    <span className="font-mono text-xs text-muted">
-                      Active Preset: <span className="text-text font-medium">{selectedTemplate.name}</span>
+                  {generatorMode === 'top4' && (
+                    <div className="flex items-center justify-between p-3.5 rounded-md bg-elev/60 border border-line">
+                      <div className="flex items-center gap-2">
+                        <Grid2X2 className="w-4 h-4 text-accent" />
+                        <span className="text-xs text-text font-medium">
+                          {topFourFilms.length} films loaded into 2 × 2 grid
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsTopFourModalOpen(true)}
+                        className="px-3.5 py-1.5 rounded-pill bg-surface border border-line hover:border-accent text-accent text-xs font-semibold transition-colors"
+                      >
+                        Customize 4 Slots
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-mono uppercase text-muted tracking-wider">
+                      Color Palette & Ambiance
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCreateStory(selectedFilm)}
-                      className="px-5 py-2.5 rounded-pill bg-accent hover:bg-accent-hover text-on-accent text-sm font-semibold shadow-accent transition-all focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                      Open Full Studio Editor
-                    </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {Object.values(storyTemplates).map((template) => (
+                        <TemplateCard
+                          key={template.id}
+                          template={template}
+                          isSelected={selectedTemplate.id === template.id}
+                          onSelect={(tmpl) => setSelectedTemplate(tmpl)}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                {/* Right: Live Story Card Output Preview */}
                 <div className="shrink-0 w-full lg:w-auto flex justify-center">
                   <StoryCardPreview
-                    item={selectedFilm}
+                    mode={generatorMode}
+                    singleFilm={selectedFilm}
+                    topFourFilms={topFourFilms}
+                    topFourTitle={topFourTitle}
+                    singleLayout={singleLayout}
                     template={selectedTemplate}
                   />
                 </div>
               </section>
 
-              {/* Recent Watches Grid */}
               <section aria-labelledby="recent-watches-heading" className="flex flex-col gap-6">
                 <div className="flex items-center justify-between">
                   <div>
@@ -314,7 +386,6 @@ export default function HomePage() {
                 </div>
               </section>
 
-              {/* Letterboxd Import Strip */}
               <ImportStrip
                 onImportUrl={() => setIsImportModalOpen(true)}
                 onUploadCsv={() => setIsImportModalOpen(true)}
@@ -324,13 +395,25 @@ export default function HomePage() {
         </main>
       </div>
 
-      {/* First-Class Dual Import Modal */}
       <ImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         existingMovies={movies}
         existingActivities={activities}
         onImportComplete={handleImportComplete}
+      />
+
+      <TopFourPickerModal
+        isOpen={isTopFourModalOpen}
+        onClose={() => setIsTopFourModalOpen(false)}
+        movies={movies}
+        selectedMovies={topFourFilms}
+        onSave={(updated, title) => {
+          setTopFourFilms(updated);
+          setTopFourTitle(title);
+          setStatusMessage('Top Four films updated.');
+          setTimeout(() => setStatusMessage(null), 3000);
+        }}
       />
     </div>
   );

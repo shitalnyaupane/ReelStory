@@ -16,9 +16,7 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
       className="w-full bg-surface border border-line rounded-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-300 hover:border-line/80 shadow-level0"
     >
       <div className="flex items-center gap-4 min-w-0">
-        {/* Small thumbnail poster */}
         <div className="relative w-14 h-20 rounded-sm overflow-hidden bg-elev border border-white/10 shrink-0 shadow-sm">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={movie.posterUrl}
             alt={`Poster for ${movie.title} (${movie.releaseYear})`}
@@ -26,7 +24,6 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
           />
         </div>
 
-        {/* Content & Metadata */}
         <div className="flex flex-col min-w-0">
           <span className="font-body text-xs tracking-eyebrow uppercase text-accent font-medium mb-1">
             Watched 2 days ago
@@ -68,7 +65,6 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
         </div>
       </div>
 
-      {/* Primary Call to Action Button */}
       <div className="sm:self-center shrink-0">
         <button
           onClick={() => onCreateStory(item)}
@@ -81,3 +77,4 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
     </section>
   );
 }
+

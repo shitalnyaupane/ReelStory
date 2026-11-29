@@ -100,7 +100,7 @@ describe('Letterboxd CSV Parser & Scale Handling', () => {
 
     expect(result.activities.length).toBe(550);
     expect(result.movies.length).toBe(550);
-    expect(durationMs).toBeLessThan(250); // parses 550 rows in < 250ms
+    expect(durationMs).toBeLessThan(250);
   });
 });
 
@@ -142,9 +142,7 @@ describe('Deduplication & Multiple Viewing Preservation', () => {
 
     const merged = mergeImportedLibrary([movie], [firstWatch], [movie], [secondWatch]);
 
-    // Movie is 1 entity
     expect(merged.mergedMovies.length).toBe(1);
-    // Activities MUST be 2 distinct records
     expect(merged.mergedActivities.length).toBe(2);
     expect(merged.newActivitiesCount).toBe(1);
     expect(merged.duplicateActivitiesSkipped).toBe(0);
@@ -180,3 +178,4 @@ describe('Deduplication & Multiple Viewing Preservation', () => {
     expect(merged.duplicateActivitiesSkipped).toBe(1);
   });
 });
+

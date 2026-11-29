@@ -47,7 +47,6 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
       className="fixed left-0 top-0 bottom-0 w-[76px] bg-bg border-r border-line flex flex-col items-center py-6 z-40 select-none"
       aria-label="Application navigation"
     >
-      {/* Brand logo mark */}
       <div className="mb-8 flex items-center justify-center">
         <div
           className="w-10 h-10 rounded-sm bg-surface border border-line flex items-center justify-center shadow-level0"
@@ -59,7 +58,6 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
         </div>
       </div>
 
-      {/* Navigation list */}
       <nav className="flex-1 w-full flex flex-col items-center gap-3" aria-label="Primary">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -78,7 +76,6 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
               aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
             >
-              {/* 3px accent bar on left edge for active nav */}
               {isActive && (
                 <span
                   className="absolute left-[-14px] top-2 bottom-2 w-[3px] bg-accent rounded-r"
@@ -87,14 +84,12 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
               )}
               <Icon className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />
 
-              {/* Tooltip on hover */}
               <span className="sr-only">{item.label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Theme toggle at bottom */}
       <div className="pt-4 border-t border-line/60 w-full flex flex-col items-center">
         <button
           onClick={toggleTheme}
@@ -112,3 +107,4 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
     </aside>
   );
 }
+

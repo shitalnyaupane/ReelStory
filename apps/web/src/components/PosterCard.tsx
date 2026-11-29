@@ -24,10 +24,7 @@ export function PosterCard({ item, onSelect }: PosterCardProps) {
       aria-label={`Select ${movie.title} (${movie.releaseYear}) to design story`}
       className="group relative flex flex-col cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-accent rounded-sm"
     >
-      {/* 2:3 Aspect ratio poster container */}
       <div className="relative aspect-[2/3] w-full rounded-sm overflow-hidden bg-surface border border-white/10 shadow-level0 transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:shadow-level1">
-        {/* Poster Image */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={movie.posterUrl}
           alt={`Poster for ${movie.title} (${movie.releaseYear})`}
@@ -35,10 +32,8 @@ export function PosterCard({ item, onSelect }: PosterCardProps) {
           loading="lazy"
         />
 
-        {/* Subtle vignette border inside */}
         <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-sm pointer-events-none" />
 
-        {/* Hover overlay with 'Create story' in accent */}
         <div className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
           <div className="flex items-center gap-1.5 text-accent font-body font-semibold text-xs tracking-wider uppercase">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
@@ -47,7 +42,6 @@ export function PosterCard({ item, onSelect }: PosterCardProps) {
         </div>
       </div>
 
-      {/* Poster metadata info */}
       <div className="mt-2.5 flex flex-col gap-0.5">
         <h4 className="font-body font-medium text-sm text-text truncate group-hover:text-accent transition-colors">
           {movie.title}
@@ -65,3 +59,4 @@ export function PosterCard({ item, onSelect }: PosterCardProps) {
     </article>
   );
 }
+

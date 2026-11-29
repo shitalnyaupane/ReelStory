@@ -1,13 +1,10 @@
 export interface ExportImageOptions {
   format?: 'png' | 'jpeg';
-  quality?: number; // 0.1 to 1.0 (for jpeg)
-  width?: number; // 1080 default
-  height?: number; // 1920 default
+  quality?: number;
+  width?: number;
+  height?: number;
 }
 
-/**
- * Converts an SVG string into a high-res image Blob via an HTML5 offscreen canvas
- */
 export async function rasterizeSvgToBlob(
   svgXml: string,
   options: ExportImageOptions = {}
@@ -22,7 +19,6 @@ export async function rasterizeSvgToBlob(
     throw new Error('Rasterization requires browser environment with HTMLCanvasElement.');
   }
 
-  // Create SVG blob & data URL
   const svgBlob = new Blob([svgXml], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(svgBlob);
 
@@ -41,7 +37,6 @@ export async function rasterizeSvgToBlob(
         return reject(new Error('Failed to get 2D canvas context'));
       }
 
-      // Fill background for jpeg to prevent black transparency
       if (format === 'jpeg') {
         ctx.fillStyle = '#0A0A0C';
         ctx.fillRect(0, 0, width, height);
@@ -72,9 +67,6 @@ export async function rasterizeSvgToBlob(
   });
 }
 
-/**
- * Initiates browser file download for an exported story image blob
- */
 export function downloadImageBlob(blob: Blob, fileName: string): void {
   if (typeof window === 'undefined') return;
 
@@ -87,3 +79,4 @@ export function downloadImageBlob(blob: Blob, fileName: string): void {
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
+

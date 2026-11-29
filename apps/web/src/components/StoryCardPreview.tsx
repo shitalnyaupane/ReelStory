@@ -2,24 +2,38 @@
 
 import React, { useState, useMemo } from 'react';
 import type { FilmWithActivity } from '@/data/mockFilms';
+import type { Movie, StoryDocument } from '@reelstory/validation';
 import type { TemplatePreset } from '@reelstory/ui-tokens';
-import { buildStoryDocument } from '@reelstory/templates';
+import {
+  buildSingleFilmDocument,
+  buildTopFourStoryDocument,
+  type SingleFilmLayout,
+} from '@reelstory/templates';
 import { renderStoryDocumentToSvg } from '@reelstory/renderer';
 import { rasterizeSvgToBlob, downloadImageBlob } from '@reelstory/export';
-import { Download, Loader2, Sparkles, Check } from 'lucide-react';
+import { Download, Loader2, Check } from 'lucide-react';
 
 interface StoryCardPreviewProps {
-  item: FilmWithActivity;
+  mode: 'single' | 'top4';
+  singleFilm: FilmWithActivity;
+  topFourFilms: Movie[];
+  topFourTitle?: string;
+  singleLayout: SingleFilmLayout;
   template: TemplatePreset;
 }
 
-export function StoryCardPreview({ item, template }: StoryCardPreviewProps) {
-  const { movie, activity } = item;
+export function StoryCardPreview({
+  mode,
+  singleFilm,
+  topFourFilms,
+  topFourTitle,
+  singleLayout,
+  template,
+}: StoryCardPreviewProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [showSafeZones, setShowSafeZones] = useState(false);
 
-  // Map template ID to document builder template key
   const templateKey = (
     template.id === 'film-stock'
       ? 'film-stock'
@@ -30,23 +44,29 @@ export function StoryCardPreview({ item, template }: StoryCardPreviewProps) {
       : 'noir'
   ) as 'noir' | 'film-stock' | 'midnight' | 'poster-glow';
 
-  // Build live StoryDocument AST
-  const storyDoc = useMemo(() => {
-    return buildStoryDocument(movie, activity, templateKey);
-  }, [movie, activity, templateKey]);
+  const storyDoc: StoryDocument = useMemo(() => {
+    if (mode === 'top4') {
+      const top4Key = templateKey === 'poster-glow' ? 'midnight' : templateKey;
+      return buildTopFourStoryDocument(topFourFilms, top4Key, {
+        title: topFourTitle || 'TOP FOUR FAVORITES',
+      });
+    }
 
-  // Render SVG string
+    return buildSingleFilmDocument(singleFilm.movie, singleFilm.activity, {
+      layout: singleLayout,
+      templateId: templateKey,
+    });
+  }, [mode, singleFilm, topFourFilms, topFourTitle, singleLayout, templateKey]);
+
   const svgString = useMemo(() => {
     return renderStoryDocumentToSvg(storyDoc, { showSafeZones });
   }, [storyDoc, showSafeZones]);
 
-  // Handle Export
   const handleExport = async (format: 'png' | 'jpeg') => {
     setIsExporting(true);
     setDownloadSuccess(false);
 
     try {
-      // Always render without safe zones for export
       const exportSvg = renderStoryDocumentToSvg(storyDoc, { showSafeZones: false });
       const blob = await rasterizeSvgToBlob(exportSvg, {
         format,
@@ -55,7 +75,11 @@ export function StoryCardPreview({ item, template }: StoryCardPreviewProps) {
         quality: 0.95,
       });
 
-      const fileName = `${movie.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-reelstory.${format}`;
+      const titleSlug = (
+        mode === 'top4' ? 'top-four' : singleFilm.movie.title
+      ).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+      const fileName = `${titleSlug}-reelstory.${format}`;
       downloadImageBlob(blob, fileName);
       setDownloadSuccess(true);
       setTimeout(() => setDownloadSuccess(false), 3000);
@@ -68,15 +92,12 @@ export function StoryCardPreview({ item, template }: StoryCardPreviewProps) {
 
   return (
     <div className="relative flex flex-col items-center gap-3">
-      {/* 9:16 Canvas Viewport Container */}
       <div className="relative w-full max-w-[340px] aspect-[9/16] rounded-lg overflow-hidden border border-line shadow-level2 flex flex-col bg-bg">
-        {/* Render SVG dynamically inside */}
         <div
           className="w-full h-full flex items-center justify-center pointer-events-none select-none"
           dangerouslySetInnerHTML={{ __html: svgString }}
         />
 
-        {/* Safe zones toggle pill */}
         <button
           type="button"
           onClick={() => setShowSafeZones((prev) => !prev)}
@@ -91,38 +112,35 @@ export function StoryCardPreview({ item, template }: StoryCardPreviewProps) {
         </button>
       </div>
 
-      {/* Export Controls Row */}
       <div className="w-full max-w-[340px] flex items-center justify-between gap-2">
         <span className="font-mono text-xs text-muted">
           1080 × 1920 • 9:16 Story
         </span>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleExport('png')}
-            disabled={isExporting}
-            className="px-3.5 py-1.5 rounded-pill bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs transition-all shadow-accent disabled:opacity-50 inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-accent active:scale-95"
-            title="Download full 1080x1920 PNG for Instagram Story"
-          >
-            {isExporting ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Exporting...</span>
-              </>
-            ) : downloadSuccess ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-on-accent" />
-                <span>Saved!</span>
-              </>
-            ) : (
-              <>
-                <Download className="w-3.5 h-3.5" />
-                <span>Export PNG</span>
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => handleExport('png')}
+          disabled={isExporting}
+          className="px-3.5 py-1.5 rounded-pill bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs transition-all shadow-accent disabled:opacity-50 inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-accent active:scale-95"
+          title="Download full 1080x1920 PNG for Instagram Story"
+        >
+          {isExporting ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Exporting...</span>
+            </>
+          ) : downloadSuccess ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-on-accent" />
+              <span>Saved!</span>
+            </>
+          ) : (
+            <>
+              <Download className="w-3.5 h-3.5" />
+              <span>Export PNG</span>
+            </>
+          )}
+        </button>
       </div>
     </div>
   );

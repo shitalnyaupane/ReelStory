@@ -8,7 +8,6 @@ export interface RssImportResult {
 }
 
 function extractTag(xml: string, tag: string): string | null {
-  // Support both namespaced and non-namespaced tags e.g. letterboxd:filmTitle or filmTitle
   const pattern = new RegExp(`<(?:[a-zA-Z0-9_-]+:)?${tag}[^>]*>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_-]+:)?${tag}>`, 'i');
   const match = xml.match(pattern);
   return match && match[1] ? match[1].trim() : null;
@@ -26,7 +25,6 @@ function extractPosterUrl(description: string | null): string {
 
 function cleanReviewText(description: string | null): string | undefined {
   if (!description) return undefined;
-  // Strip CDATA, img tags and HTML wrappers
   const cleaned = description
     .replace(/<!\[CDATA\[/gi, '')
     .replace(/\]\]>/gi, '')
@@ -62,7 +60,6 @@ export function parseLetterboxdRss(xmlText: string, username: string): RssImport
     const rawPubDate = extractTag(itemXml, 'pubDate') || new Date().toISOString();
     const rawDescription = extractTag(itemXml, 'description');
 
-    // Parse film year
     let year = rawYear ? parseInt(rawYear, 10) : 0;
     let cleanTitle = rawTitle;
     if (!year) {
@@ -119,3 +116,4 @@ export function parseLetterboxdRss(xmlText: string, username: string): RssImport
     totalParsed: activities.length,
   };
 }
+

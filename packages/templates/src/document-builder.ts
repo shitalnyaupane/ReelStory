@@ -16,7 +16,6 @@ export function buildStoryDocument(
   const canvasWidth = 1080;
   const canvasHeight = options.aspectRatio === '1:1' ? 1080 : 1920;
 
-  // Determine palette
   let bg = '#0A0A0C';
   let text = '#F2EFE8';
   let accent = '#E6A94B';
@@ -38,18 +37,16 @@ export function buildStoryDocument(
     accent = glow.accentColor;
   }
 
-  // 62% width centered poster
-  const posterWidth = Math.round(canvasWidth * 0.62); // 670px
-  const posterHeight = Math.round(posterWidth * 1.35); // ~905px
-  const posterX = Math.round((canvasWidth - posterWidth) / 2); // 205px
-  const posterY = 320; // leaves safe top zone 250px + headroom
+  const posterWidth = Math.round(canvasWidth * 0.62);
+  const posterHeight = Math.round(posterWidth * 1.35);
+  const posterX = Math.round((canvasWidth - posterWidth) / 2);
+  const posterY = 320;
 
   const titleText = options.customTitle || movie.title;
   const reviewText = options.customReview || activity.reviewText;
 
   const elements: StoryElement[] = [];
 
-  // Top header date element
   elements.push({
     id: 'el-date-header',
     type: 'date_badge',
@@ -74,7 +71,6 @@ export function buildStoryDocument(
       : 'DIARY WATCH',
   });
 
-  // Poster element
   elements.push({
     id: 'el-poster',
     type: 'poster',
@@ -101,7 +97,6 @@ export function buildStoryDocument(
     },
   });
 
-  // Movie title
   const titleY = posterY + posterHeight + 60;
   elements.push({
     id: 'el-title',
@@ -125,7 +120,6 @@ export function buildStoryDocument(
     content: titleText,
   });
 
-  // Metadata: Year & Director / Runtime
   const metaY = titleY + 70;
   const runtimeStr = movie.runtimeMinutes ? `${movie.runtimeMinutes} MIN` : movie.director?.toUpperCase();
   elements.push({
@@ -150,7 +144,6 @@ export function buildStoryDocument(
     content: runtimeStr ? `${movie.releaseYear} • ${runtimeStr}` : `${movie.releaseYear}`,
   });
 
-  // Rating Stars
   if (activity.rating) {
     const starsY = metaY + 50;
     elements.push({
@@ -171,7 +164,6 @@ export function buildStoryDocument(
     });
   }
 
-  // Review quote (max 3 lines)
   if (reviewText) {
     const reviewY = metaY + (activity.rating ? 115 : 60);
     elements.push({
@@ -198,13 +190,12 @@ export function buildStoryDocument(
     });
   }
 
-  // Footer mark: "REELSTORY"
   elements.push({
     id: 'el-footer',
     type: 'footer_mark',
     rect: {
       x: 100,
-      y: canvasHeight - 140, // safely in bottom zone
+      y: canvasHeight - 140,
       width: 880,
       height: 40,
       rotation: 0,
@@ -243,3 +234,4 @@ export function buildStoryDocument(
     },
   };
 }
+

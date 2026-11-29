@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'bun:test';
 import { StoryDocumentSchema } from '@reelstory/validation';
-import { buildStoryDocument, computePosterGlowPalette } from '../../templates/src';
+import {
+  buildStoryDocument,
+  computePosterGlowPalette,
+  buildTopFourStoryDocument,
+  buildSingleFilmDocument,
+} from '../../templates/src';
 import { renderStoryDocumentToSvg } from '../src';
 
 describe('Story Engine AST & Builder', () => {
@@ -43,8 +48,8 @@ describe('Story Engine AST & Builder', () => {
     const doc = buildStoryDocument(sampleMovie, sampleActivity, 'noir');
     const posterEl = doc.elements.find((el) => el.type === 'poster');
     expect(posterEl).toBeDefined();
-    expect(posterEl!.rect.width).toBe(Math.round(1080 * 0.62)); // 670px
-    expect(posterEl!.rect.x).toBe(Math.round((1080 - 670) / 2)); // 205px
+    expect(posterEl!.rect.width).toBe(Math.round(1080 * 0.62));
+    expect(posterEl!.rect.x).toBe(Math.round((1080 - 670) / 2));
   });
 
   it('computes Poster Glow palette with lightness ~12% and capped saturation', () => {
@@ -76,6 +81,44 @@ describe('Story Engine AST & Builder', () => {
       const svg = renderStoryDocumentToSvg(doc);
       expect(svg).toContain('<svg');
       expect(svg).toContain('</svg>');
+    }
+  });
+
+  it('builds and renders Top Four 2x2 grid story document', () => {
+    const fourMovies = [
+      sampleMovie,
+      { ...sampleMovie, id: 'm-2', title: 'Aftersun', releaseYear: 2022 },
+      { ...sampleMovie, id: 'm-3', title: 'Anatomy of a Fall', releaseYear: 2023 },
+      { ...sampleMovie, id: 'm-4', title: 'Perfect Days', releaseYear: 2023 },
+    ];
+
+    const top4Doc = buildTopFourStoryDocument(fourMovies, 'midnight', {
+      title: 'MY ALL-TIME FAVORITES',
+      subtitle: 'LETTERBOXD TOP 4',
+    });
+
+    const parsed = StoryDocumentSchema.safeParse(top4Doc);
+    expect(parsed.success).toBe(true);
+
+    const posters = top4Doc.elements.filter((el) => el.type === 'poster');
+    expect(posters.length).toBe(4);
+
+    const svg = renderStoryDocumentToSvg(top4Doc);
+    expect(svg).toContain('MY ALL-TIME FAVORITES');
+    expect(svg).toContain('poster-clip-el-poster-0');
+    expect(svg).toContain('poster-clip-el-poster-3');
+  });
+
+  it('builds all single film layout variants: cinematic, review, minimal', () => {
+    const layouts = ['spotlight', 'cinematic', 'review', 'minimal'] as const;
+    for (const layout of layouts) {
+      const doc = buildSingleFilmDocument(sampleMovie, sampleActivity, { layout });
+      const parsed = StoryDocumentSchema.safeParse(doc);
+      expect(parsed.success).toBe(true);
+
+      const svg = renderStoryDocumentToSvg(doc);
+      expect(svg).toContain('Past Lives');
+      expect(svg).toContain('REELSTORY');
     }
   });
 });

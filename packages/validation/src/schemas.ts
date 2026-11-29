@@ -40,8 +40,8 @@ export const FilmActivitySchema = z.object({
   id: z.string().min(1),
   movieId: z.string().min(1),
   type: ActivityTypeSchema,
-  watchedDate: z.string().optional(), // ISO YYYY-MM-DD
-  loggedDate: z.string(), // ISO datetime
+  watchedDate: z.string().optional(),
+  loggedDate: z.string(),
   rating: z.number().min(0.5).max(5.0).optional(),
   reviewText: z.string().optional(),
   isRewatch: z.boolean().default(false),
@@ -66,7 +66,6 @@ export const ImportedProfileSchema = z.object({
 
 export type ImportedProfile = z.infer<typeof ImportedProfileSchema>;
 
-// Profile URL or Username normalizer schema
 export const ProfileInputSchema = z
   .string()
   .trim()
@@ -91,7 +90,6 @@ export const ProfileInputSchema = z
     };
   });
 
-// Letterboxd CSV schemas
 export const LetterboxdDiaryRowSchema = z.object({
   Date: z.string().optional(),
   Name: z.string().min(1),
@@ -142,10 +140,6 @@ export const LetterboxdReviewsRowSchema = z.object({
   'Watched Date': z.string().optional(),
 });
 
-// ==========================================
-// STORY DOCUMENT AST SCHEMAS (Milestone 2)
-// ==========================================
-
 export const ElementRectSchema = z.object({
   x: z.number(),
   y: z.number(),
@@ -194,8 +188,8 @@ export const StoryElementSchema = z.object({
   type: StoryElementTypeSchema,
   rect: ElementRectSchema,
   style: ElementStyleSchema,
-  content: z.string().optional(), // For text or image URL
-  ratingValue: z.number().min(0.5).max(5.0).optional(), // For rating stars
+  content: z.string().optional(),
+  ratingValue: z.number().min(0.5).max(5.0).optional(),
   metadata: z.record(z.any()).optional(),
 });
 
@@ -206,7 +200,7 @@ export const StoryCanvasSchema = z.object({
   height: z.number().int().positive().default(1920),
   aspectRatio: z.enum(['9:16', '1:1', '1080:566']).default('9:16'),
   backgroundColor: z.string().default('#0A0A0C'),
-  backgroundGradient: z.string().optional(), // e.g. linear-gradient
+  backgroundGradient: z.string().optional(),
   backgroundImageUrl: z.string().optional(),
   safeZones: z
     .object({
@@ -234,3 +228,4 @@ export const StoryDocumentSchema = z.object({
 });
 
 export type StoryDocument = z.infer<typeof StoryDocumentSchema>;
+

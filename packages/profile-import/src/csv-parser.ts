@@ -8,9 +8,6 @@ export interface CsvImportResult {
   filesProcessed: string[];
 }
 
-/**
- * Parses RFC 4180 CSV text into an array of objects
- */
 export function parseCsvRows(csvText: string): Record<string, string>[] {
   const lines: string[][] = [];
   let currentField = '';
@@ -24,7 +21,7 @@ export function parseCsvRows(csvText: string): Record<string, string>[] {
     if (char === '"') {
       if (insideQuotes && nextChar === '"') {
         currentField += '"';
-        i++; // skip escaped quote
+        i++;
       } else {
         insideQuotes = !insideQuotes;
       }
@@ -56,7 +53,7 @@ export function parseCsvRows(csvText: string): Record<string, string>[] {
   if (lines.length < 2) return [];
 
   const rawHeaders = lines[0] || [];
-  const headers = rawHeaders.map((h) => h.trim().replace(/^\uFEFF/, '')); // strip UTF-8 BOM
+  const headers = rawHeaders.map((h) => h.trim().replace(/^\uFEFF/, ''));
   const rows: Record<string, string>[] = [];
 
   for (let r = 1; r < lines.length; r++) {
@@ -115,7 +112,6 @@ export function parseLetterboxdCsvText(
       });
     }
 
-    // Determine activity type
     let type: FilmActivity['type'] = 'watch';
     if (review) {
       type = 'review';
@@ -123,7 +119,6 @@ export function parseLetterboxdCsvText(
       type = 'rating';
     }
 
-    // Create unique activity ID preserving multiple viewings on different dates
     const activityId = `act-csv-${movieId}-${watchedDate}-${i}`;
 
     activities.push({
@@ -147,9 +142,6 @@ export function parseLetterboxdCsvText(
   };
 }
 
-/**
- * Parses either a CSV string or a full Letterboxd export ZIP buffer
- */
 export function parseLetterboxdExport(
   fileName: string,
   data: string | Uint8Array
@@ -186,3 +178,4 @@ export function parseLetterboxdExport(
     filesProcessed,
   };
 }
+

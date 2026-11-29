@@ -98,9 +98,6 @@ export class TmdbClient {
     return `${this.imageBaseUrl}${posterPath}`;
   }
 
-  /**
-   * Enriches an existing Movie entity with TMDB metadata (poster, director, runtime)
-   */
   async enrichMovie(movie: Movie): Promise<Movie> {
     if (!this.hasApiKey()) return movie;
 
@@ -129,3 +126,4 @@ export class TmdbClient {
     return 'This product uses the TMDB API but is not endorsed or certified by TMDB.';
   }
 }
+

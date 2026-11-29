@@ -15,13 +15,12 @@ export async function GET(request: NextRequest) {
   try {
     const { username, rssUrl } = normalizeLetterboxdInput(usernameOrUrl);
 
-    // Fetch official public RSS feed
     const response = await fetch(rssUrl, {
       headers: {
         'User-Agent': 'ReelStory/0.1.0 (Open Source Movie Storyteller)',
         Accept: 'application/rss+xml, application/xml, text/xml',
       },
-      next: { revalidate: 300 }, // Cache on server for 5 minutes
+      next: { revalidate: 300 },
     });
 
     if (!response.ok) {
@@ -53,3 +52,4 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+

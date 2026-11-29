@@ -58,7 +58,6 @@ export function ImportModal({
     try {
       const normalized = normalizeLetterboxdInput(profileInput);
 
-      // Fetch through our safe Next.js route
       const res = await fetch(
         `/api/letterboxd-rss?username=${encodeURIComponent(normalized.username)}`
       );
@@ -170,7 +169,6 @@ export function ImportModal({
         className="relative w-full max-w-xl bg-surface border border-line rounded-lg p-6 sm:p-8 shadow-level2 flex flex-col gap-6"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button */}
         <button
           onClick={onClose}
           aria-label="Close dialog"
@@ -179,7 +177,6 @@ export function ImportModal({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Header */}
         <div>
           <span className="font-body text-xs tracking-eyebrow uppercase text-accent font-medium mb-1 block">
             Import Movie Library
@@ -192,7 +189,6 @@ export function ImportModal({
           </p>
         </div>
 
-        {/* Tab Switcher */}
         <div className="flex border-b border-line gap-4">
           <button
             type="button"
@@ -226,7 +222,6 @@ export function ImportModal({
           </button>
         </div>
 
-        {/* Tab 1: Profile URL / Username Import (RSS) */}
         {activeTab === 'rss' && (
           <div className="flex flex-col gap-4">
             <div className="bg-elev/60 border border-line rounded-md p-3.5 flex items-start gap-3 text-xs text-muted leading-relaxed">
@@ -272,7 +267,6 @@ export function ImportModal({
           </div>
         )}
 
-        {/* Tab 2: CSV / ZIP Upload */}
         {activeTab === 'csv' && (
           <div className="flex flex-col gap-4">
             <div className="bg-elev/60 border border-line rounded-md p-3.5 flex items-start gap-3 text-xs text-muted leading-relaxed">
@@ -322,7 +316,6 @@ export function ImportModal({
           </div>
         )}
 
-        {/* Status & Alerts */}
         {error && (
           <div className="bg-error/10 border border-error/30 text-error rounded-md p-3.5 flex items-start gap-2.5 text-xs animate-fade-in">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -340,3 +333,4 @@ export function ImportModal({
     </div>
   );
 }
+
