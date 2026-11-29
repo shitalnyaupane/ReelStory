@@ -197,15 +197,24 @@ importers:
       '@reelstory/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@reelstory/export':
+        specifier: workspace:*
+        version: link:../../packages/export
       '@reelstory/movie-providers':
         specifier: workspace:*
         version: link:../../packages/movie-providers
       '@reelstory/profile-import':
         specifier: workspace:*
         version: link:../../packages/profile-import
+      '@reelstory/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
       '@reelstory/storage':
         specifier: workspace:*
         version: link:../../packages/storage
+      '@reelstory/templates':
+        specifier: workspace:*
+        version: link:../../packages/templates
       '@reelstory/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
@@ -263,6 +272,22 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
+  packages/export:
+    dependencies:
+      '@reelstory/core':
+        specifier: workspace:*
+        version: link:../core
+      '@reelstory/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+      '@reelstory/validation':
+        specifier: workspace:*
+        version: link:../validation
+    devDependencies:
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
   packages/movie-providers:
     dependencies:
       '@reelstory/core':
@@ -292,11 +317,43 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
+  packages/renderer:
+    dependencies:
+      '@reelstory/core':
+        specifier: workspace:*
+        version: link:../core
+      '@reelstory/ui-tokens':
+        specifier: workspace:*
+        version: link:../ui-tokens
+      '@reelstory/validation':
+        specifier: workspace:*
+        version: link:../validation
+    devDependencies:
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
   packages/storage:
     dependencies:
       '@reelstory/core':
         specifier: workspace:*
         version: link:../core
+      '@reelstory/validation':
+        specifier: workspace:*
+        version: link:../validation
+    devDependencies:
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
+  packages/templates:
+    dependencies:
+      '@reelstory/core':
+        specifier: workspace:*
+        version: link:../core
+      '@reelstory/ui-tokens':
+        specifier: workspace:*
+        version: link:../ui-tokens
       '@reelstory/validation':
         specifier: workspace:*
         version: link:../validation

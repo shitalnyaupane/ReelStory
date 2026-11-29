@@ -1,0 +1,27 @@
+# Git
+.git
+.gitignore
+
+# Dependencies & Package Managers
+node_modules
+.pnpm-store
+
+# Local & artifacts
+.local
+.local/
+*.log
+
+# Build outputs
+.next
+dist
+build
+.turbo
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS files
+.DS_Store
+Thumbs.db

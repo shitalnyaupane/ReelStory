@@ -11,9 +11,12 @@
   },
   "dependencies": {
     "@reelstory/core": "workspace:*",
+    "@reelstory/export": "workspace:*",
     "@reelstory/movie-providers": "workspace:*",
     "@reelstory/profile-import": "workspace:*",
+    "@reelstory/renderer": "workspace:*",
     "@reelstory/storage": "workspace:*",
+    "@reelstory/templates": "workspace:*",
     "@reelstory/ui-tokens": "workspace:*",
     "@reelstory/validation": "workspace:*",
     "fflate": "^0.8.2",

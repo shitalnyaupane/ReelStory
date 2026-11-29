@@ -1,6 +1,8 @@
 # Local environment & personal artifacts
 .local
 .local/
+Makefile
+*.mk
 
 # Dependencies
 node_modules/
