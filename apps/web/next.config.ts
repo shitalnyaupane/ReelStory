@@ -1,7 +1,14 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@reelstory/ui-tokens', '@reelstory/core'],
+  transpilePackages: [
+    '@reelstory/ui-tokens',
+    '@reelstory/core',
+    '@reelstory/validation',
+    '@reelstory/profile-import',
+    '@reelstory/movie-providers',
+    '@reelstory/storage',
+  ],
   images: {
     remotePatterns: [
       {

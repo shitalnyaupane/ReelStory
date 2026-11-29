@@ -1,4 +1,4 @@
-import type { Movie, FilmActivity } from '@reelstory/core';
+import type { Movie, FilmActivity } from '@reelstory/validation';
 
 export interface FilmWithActivity {
   movie: Movie;
@@ -14,6 +14,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       director: 'Celine Song',
       runtimeMinutes: 106,
       posterUrl: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80',
+      genres: ['Romance', 'Drama'],
     },
     activity: {
       id: 'act-1',
@@ -25,6 +26,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       reviewText: 'A quiet, aching masterpiece about the lives we leave behind and the invisible threads that keep pulling us back.',
       isRewatch: false,
       like: true,
+      tags: [],
       source: 'letterboxd_rss',
     },
   },
@@ -36,6 +38,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       director: 'Charlotte Wells',
       runtimeMinutes: 102,
       posterUrl: 'https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?auto=format&fit=crop&w=800&q=80',
+      genres: ['Drama'],
     },
     activity: {
       id: 'act-2',
@@ -47,6 +50,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       reviewText: 'Memory filtered through miniDV tape and strobing lights. The final dance under pressure broke me completely.',
       isRewatch: true,
       like: true,
+      tags: [],
       source: 'letterboxd_csv',
     },
   },
@@ -58,6 +62,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       director: 'Justine Triet',
       runtimeMinutes: 151,
       posterUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80',
+      genres: ['Crime', 'Drama', 'Mystery'],
     },
     activity: {
       id: 'act-3',
@@ -69,6 +74,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       reviewText: 'Tremendous courtroom interrogation where truth is impossible to disentangle from narrative construction.',
       isRewatch: false,
       like: true,
+      tags: [],
       source: 'letterboxd_csv',
     },
   },
@@ -80,6 +86,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       director: 'Wim Wenders',
       runtimeMinutes: 124,
       posterUrl: 'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=800&q=80',
+      genres: ['Drama'],
     },
     activity: {
       id: 'act-4',
@@ -91,6 +98,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       reviewText: 'Kōji Yakusho giving a masterclass in serene dignity, analog cassettes, and light filtering through trees (komorebi).',
       isRewatch: false,
       like: true,
+      tags: [],
       source: 'letterboxd_csv',
     },
   },
@@ -102,6 +110,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       director: 'Luca Guadagnino',
       runtimeMinutes: 131,
       posterUrl: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80',
+      genres: ['Drama', 'Romance', 'Comedy'],
     },
     activity: {
       id: 'act-5',
@@ -113,6 +122,7 @@ export const mockRecentWatches: FilmWithActivity[] = [
       reviewText: 'Pure kinetic propulsive energy. Reznor & Ross synth score turning a tennis baseline into an opera.',
       isRewatch: false,
       like: true,
+      tags: [],
       source: 'letterboxd_csv',
     },
   },

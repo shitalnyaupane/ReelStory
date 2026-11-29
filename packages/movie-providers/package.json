@@ -1,0 +1,21 @@
+{
+  "name": "@reelstory/movie-providers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Movie metadata providers and TMDB client for ReelStory",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@reelstory/core": "workspace:*",
+    "@reelstory/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}
