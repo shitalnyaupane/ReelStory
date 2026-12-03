@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import type { Movie, FilmActivity } from '@reelstory/validation';
+import React, { useState, useMemo, useEffect } from 'react';
+import type { Movie, FilmActivity, TmdbMovie } from '@reelstory/validation';
 import type { FilmWithActivity } from '@/data/mockFilms';
+import { moviePosterUrl, tmdbPosterImageUrl, TmdbClient } from '@reelstory/movie-providers';
 import {
   Search,
   SlidersHorizontal,
@@ -20,6 +21,7 @@ interface LibraryViewProps {
   movies: Movie[];
   activities: FilmActivity[];
   onSelectFilmForStory: (item: FilmWithActivity) => void;
+  onAddTmdbMovie: (movie: TmdbMovie) => Promise<void>;
   onOpenImport: () => void;
 }
 
@@ -27,14 +29,80 @@ export function LibraryView({
   movies,
   activities,
   onSelectFilmForStory,
+  onAddTmdbMovie,
   onOpenImport,
 }: LibraryViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [tmdbYear, setTmdbYear] = useState('');
+  const [tmdbResults, setTmdbResults] = useState<TmdbMovie[]>([]);
+  const [tmdbPage, setTmdbPage] = useState(1);
+  const [tmdbTotalPages, setTmdbTotalPages] = useState(0);
+  const [tmdbSearchState, setTmdbSearchState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [tmdbSearchError, setTmdbSearchError] = useState<string | null>(null);
+  const [tmdbAddError, setTmdbAddError] = useState<string | null>(null);
+  const [addingTmdbId, setAddingTmdbId] = useState<number | null>(null);
+  const tmdbClient = useMemo(() => new TmdbClient(), []);
   const [selectedCategory, setSelectedCategory] = useState<
     'all' | 'watched' | 'reviewed' | 'liked'
   >('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'rating' | 'title'>('newest');
   const [selectedMovieForHistory, setSelectedMovieForHistory] = useState<Movie | null>(null);
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (query.length < 2) {
+      setTmdbResults([]);
+      setTmdbTotalPages(0);
+      setTmdbSearchState('idle');
+      setTmdbSearchError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setTmdbResults([]);
+    setTmdbTotalPages(0);
+    setTmdbSearchState('loading');
+    setTmdbSearchError(null);
+    const timeoutId = window.setTimeout(() => {
+      const year = tmdbYear.trim() ? Number(tmdbYear) : undefined;
+
+      tmdbClient
+        .searchMovies({ query, page: tmdbPage, year }, controller.signal)
+        .then((response) => {
+          setTmdbResults(response.results);
+          setTmdbTotalPages(Math.min(response.totalPages, 100));
+          setTmdbSearchState('ready');
+        })
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setTmdbResults([]);
+          setTmdbSearchError(
+            error instanceof Error ? error.message : 'TMDB search failed. Try again.'
+          );
+          setTmdbSearchState('error');
+        });
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [searchQuery, tmdbYear, tmdbPage, tmdbClient]);
+
+  const handleAddTmdbMovie = async (movie: TmdbMovie) => {
+    setAddingTmdbId(movie.tmdbId);
+    setTmdbAddError(null);
+    try {
+      const details = await tmdbClient.getMovieDetails(movie.tmdbId);
+      await onAddTmdbMovie(details);
+    } catch (error) {
+      setTmdbAddError(
+        error instanceof Error ? error.message : 'Could not add this movie. Try again.'
+      );
+    } finally {
+      setAddingTmdbId(null);
+    }
+  };
 
   const activitiesByMovieId = useMemo(() => {
     const map = new Map<string, FilmActivity[]>();
@@ -65,7 +133,7 @@ export function LibraryView({
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesTitle = movie.title.toLowerCase().includes(q);
-        const matchesYear = movie.releaseYear.toString().includes(q);
+        const matchesYear = movie.releaseYear?.toString().includes(q) ?? false;
         const matchesDirector = movie.director?.toLowerCase().includes(q);
         if (!matchesTitle && !matchesYear && !matchesDirector) {
           return false;
@@ -142,21 +210,56 @@ export function LibraryView({
           })}
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label
+            htmlFor="library-search"
+            className="flex flex-1 flex-col gap-1 text-xs text-muted sm:w-64"
+          >
+            Search library and TMDB
+            <span className="relative">
+              <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input
+                id="library-search"
+                name="library-search"
+                type="text"
+                placeholder="Title, year, or director"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setTmdbPage(1);
+                }}
+                className="min-h-11 w-full rounded-pill border border-line bg-surface pl-9 pr-4 text-xs text-text placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            TMDB release year
             <input
-              type="text"
-              placeholder="Search title, year, director..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-pill bg-surface border border-line text-text placeholder:text-muted/60 text-xs focus:outline-none focus:ring-2 focus:ring-accent"
+              id="tmdb-release-year"
+              name="tmdb-release-year"
+              type="number"
+              min={1880}
+              max={2100}
+              inputMode="numeric"
+              value={tmdbYear}
+              onChange={(event) => {
+                setTmdbYear(event.target.value);
+                setTmdbPage(1);
+              }}
+              className="min-h-11 w-full rounded-pill border border-line bg-surface px-3 text-sm text-text sm:w-36"
             />
-          </div>
+          </label>
 
           <div className="flex items-center gap-1 bg-surface border border-line rounded-pill px-3 py-1.5 text-xs text-muted shrink-0">
             <SlidersHorizontal className="w-3.5 h-3.5 text-accent" />
+            <label htmlFor="library-sort" className="text-xs text-muted">
+              Sort
+            </label>
             <select
+              id="library-sort"
+              name="library-sort"
+              aria-label="Sort films by"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               className="bg-transparent text-text text-xs focus:outline-none cursor-pointer"
@@ -169,6 +272,117 @@ export function LibraryView({
           </div>
         </div>
       </div>
+
+      {searchQuery.trim().length >= 2 && (
+        <section aria-labelledby="tmdb-results-heading" className="flex flex-col gap-4">
+          <div className="border-b border-line pb-3">
+            <h2 id="tmdb-results-heading" className="font-display text-2xl font-medium text-text">
+              TMDB matches
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Add a movie to this browser’s local library.
+            </p>
+          </div>
+
+          {tmdbSearchState === 'loading' && (
+            <p role="status" className="border border-line p-4 text-sm text-muted">
+              Searching TMDB…
+            </p>
+          )}
+          {tmdbSearchState === 'error' && (
+            <p role="alert" className="border border-red-800 bg-red-950/30 p-4 text-sm text-red-100">
+              {tmdbSearchError}
+            </p>
+          )}
+          {tmdbSearchState === 'ready' && tmdbResults.length === 0 && (
+            <p className="border border-line p-4 text-sm text-muted">
+              No TMDB matches. Try another title or release year.
+            </p>
+          )}
+          {tmdbAddError && (
+            <p role="alert" className="border border-red-800 bg-red-950/30 p-4 text-sm text-red-100">
+              {tmdbAddError}
+            </p>
+          )}
+          {tmdbResults.length > 0 && (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {tmdbResults.map((movie) => {
+                const posterUrl = tmdbPosterImageUrl(movie.posterPath, 'thumbnail');
+                const alreadyAdded = movies.some((localMovie) => localMovie.tmdbId === movie.tmdbId);
+                return (
+                  <li
+                    key={movie.tmdbId}
+                    className="flex min-w-0 gap-3 border border-line bg-surface p-3"
+                  >
+                    <div className="h-[96px] w-16 shrink-0 overflow-hidden bg-elev">
+                      {posterUrl ? (
+                        <img
+                          src={posterUrl}
+                          alt={`Poster for ${movie.title}${movie.releaseYear ? ` (${movie.releaseYear})` : ''}`}
+                          width={64}
+                          height={96}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full items-center justify-center px-1 text-center text-[10px] text-muted">
+                          No poster
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col items-start">
+                      <p className="font-display text-xl leading-tight text-text">{movie.title}</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {movie.releaseYear ?? 'Year unavailable'}
+                        {movie.originalTitle !== movie.title ? ` · ${movie.originalTitle}` : ''}
+                      </p>
+                      {movie.overview && (
+                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">
+                          {movie.overview}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={alreadyAdded || addingTmdbId === movie.tmdbId}
+                        onClick={() => handleAddTmdbMovie(movie)}
+                        className="mt-auto min-h-11 border border-accent px-3 text-xs font-semibold text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {alreadyAdded
+                          ? 'In library'
+                          : addingTmdbId === movie.tmdbId
+                            ? 'Adding…'
+                            : 'Add to library'}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {tmdbSearchState === 'ready' && tmdbTotalPages > 1 && (
+            <nav aria-label="TMDB search pages" className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setTmdbPage((page) => Math.max(1, page - 1))}
+                disabled={tmdbPage <= 1}
+                className="min-h-11 border border-line px-4 text-sm text-text hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <span aria-live="polite" className="text-sm text-muted">
+                Page {tmdbPage} of {tmdbTotalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setTmdbPage((page) => Math.min(tmdbTotalPages, page + 1))}
+                disabled={tmdbPage >= tmdbTotalPages}
+                className="min-h-11 border border-line px-4 text-sm text-text hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </nav>
+          )}
+        </section>
+      )}
 
       {filteredMovies.length === 0 ? (
         <div className="py-20 text-center flex flex-col items-center justify-center border border-dashed border-line rounded-md">
@@ -198,14 +412,20 @@ export function LibraryView({
                 className="group relative flex flex-col bg-surface border border-line rounded-md p-2.5 transition-all duration-300 hover:border-accent hover:-translate-y-1 shadow-level0 hover:shadow-level1"
               >
                 <div className="relative aspect-[2/3] w-full rounded-sm overflow-hidden bg-elev border border-white/10 shrink-0">
-                  <img
-                    src={movie.posterUrl}
-                    alt={`Poster for ${movie.title} (${movie.releaseYear})`}
-                    width={600}
-                    height={900}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
+                  {moviePosterUrl(movie, 'thumbnail') ? (
+                    <img
+                      src={moviePosterUrl(movie, 'thumbnail')}
+                      alt={`Poster for ${movie.title}${movie.releaseYear ? ` (${movie.releaseYear})` : ''}`}
+                      width={600}
+                      height={900}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="flex h-full items-center justify-center px-2 text-center text-xs text-muted">
+                      Poster unavailable
+                    </span>
+                  )}
 
                   {watchCount > 1 && (
                     <button
@@ -239,7 +459,7 @@ export function LibraryView({
                     {movie.title}
                   </h4>
                   <div className="flex items-center justify-between text-xs font-mono text-muted">
-                    <span>{movie.releaseYear}</span>
+                    <span>{movie.releaseYear ?? 'Year unavailable'}</span>
                     {latestAct.rating && (
                       <div className="flex items-center gap-1 text-accent font-medium">
                         <Star className="w-3 h-3 fill-accent" />
@@ -277,7 +497,10 @@ export function LibraryView({
                   Viewing History
                 </span>
                 <h3 className="font-display text-2xl font-semibold text-text">
-                  {selectedMovieForHistory.title} ({selectedMovieForHistory.releaseYear})
+                   {selectedMovieForHistory.title}
+                   {selectedMovieForHistory.releaseYear
+                     ? ` (${selectedMovieForHistory.releaseYear})`
+                     : ''}
                 </h3>
                 <p className="text-muted text-xs mt-0.5">
                   Preserving all separate viewings and personal diary notes.

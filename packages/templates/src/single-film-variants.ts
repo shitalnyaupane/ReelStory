@@ -40,7 +40,7 @@ export function buildSingleFilmDocument(
     text = "#E8EEF8";
     accent = "#7FA6E0";
   } else if (templateId === "poster-glow") {
-    const glow = computePosterGlowPalette(movie.title, movie.posterUrl);
+    const glow = computePosterGlowPalette(movie.title, movie.posterUrl ?? "");
     bg = glow.topColor;
     gradient = `linear-gradient(180deg, ${glow.topColor} 0%, ${glow.bottomColor} 100%)`;
     text = glow.textColor;
@@ -76,8 +76,11 @@ export function buildSingleFilmDocument(
         stroke: "rgba(255,255,255,0.15)",
         strokeWidth: 2,
       },
-      content: movie.posterUrl,
-      metadata: { movieTitle: movie.title },
+      content: movie.posterUrl ?? "",
+      metadata: {
+        movieTitle: movie.title,
+        posterPath: movie.posterPath ?? null,
+      },
     });
 
     const titleY = posterY + posterHeight + 60;
@@ -122,7 +125,7 @@ export function buildSingleFilmDocument(
         letterSpacing: "0.22em",
         textAlign: "center",
       },
-      content: `${movie.releaseYear} • ${movie.director || "CINEMA"}`,
+      content: `${movie.releaseYear ?? "—"} • ${movie.director || "CINEMA"}`,
     });
   } else if (layout === "review") {
     const posterWidth = 320;
@@ -149,7 +152,11 @@ export function buildSingleFilmDocument(
         stroke: "rgba(255,255,255,0.12)",
         strokeWidth: 2,
       },
-      content: movie.posterUrl,
+      content: movie.posterUrl ?? "",
+      metadata: {
+        movieTitle: movie.title,
+        posterPath: movie.posterPath ?? null,
+      },
     });
 
     const titleY = posterY + posterHeight + 45;
@@ -262,7 +269,11 @@ export function buildSingleFilmDocument(
         stroke: "rgba(255,255,255,0.12)",
         strokeWidth: 2,
       },
-      content: movie.posterUrl,
+      content: movie.posterUrl ?? "",
+      metadata: {
+        movieTitle: movie.title,
+        posterPath: movie.posterPath ?? null,
+      },
     });
 
     const titleY = posterY + posterHeight + 60;
@@ -352,7 +363,11 @@ export function buildSingleFilmDocument(
         stroke: "rgba(255,255,255,0.1)",
         strokeWidth: 2,
       },
-      content: movie.posterUrl,
+      content: movie.posterUrl ?? "",
+      metadata: {
+        movieTitle: movie.title,
+        posterPath: movie.posterPath ?? null,
+      },
     });
 
     const titleY = posterY + posterHeight + 60;
@@ -402,8 +417,8 @@ export function buildSingleFilmDocument(
         textAlign: "center",
       },
       content: runtimeStr
-        ? `${movie.releaseYear} • ${runtimeStr}`
-        : `${movie.releaseYear}`,
+        ? `${movie.releaseYear ?? "—"} • ${runtimeStr}`
+        : `${movie.releaseYear ?? "—"}`,
     });
 
     if (activity.rating) {

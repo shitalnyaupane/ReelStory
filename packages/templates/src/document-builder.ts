@@ -35,7 +35,7 @@ export function buildStoryDocument(
     text = "#E8EEF8";
     accent = "#7FA6E0";
   } else if (templateId === "poster-glow") {
-    const glow = computePosterGlowPalette(movie.title, movie.posterUrl);
+    const glow = computePosterGlowPalette(movie.title, movie.posterUrl ?? "");
     bg = glow.topColor;
     gradient = `linear-gradient(180deg, ${glow.topColor} 0%, ${glow.bottomColor} 100%)`;
     text = glow.textColor;
@@ -95,10 +95,11 @@ export function buildStoryDocument(
       stroke: "rgba(255,255,255,0.1)",
       strokeWidth: 2,
     },
-    content: movie.posterUrl,
+    content: movie.posterUrl ?? "",
     metadata: {
       movieTitle: movie.title,
       releaseYear: movie.releaseYear,
+      posterPath: movie.posterPath ?? null,
     },
   });
 
@@ -149,8 +150,8 @@ export function buildStoryDocument(
       textAlign: "center",
     },
     content: runtimeStr
-      ? `${movie.releaseYear} • ${runtimeStr}`
-      : `${movie.releaseYear}`,
+      ? `${movie.releaseYear ?? "—"} • ${runtimeStr}`
+      : `${movie.releaseYear ?? "—"}`,
   });
 
   if (activity.rating) {

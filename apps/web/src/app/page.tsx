@@ -13,11 +13,13 @@ import { TopFourPickerModal } from '@/components/TopFourPickerModal';
 import { StoryEditor } from '@/components/StoryEditor';
 import { TemplateGalleryView } from '@/components/TemplateGalleryView';
 import { SavedProjectsView } from '@/components/SavedProjectsView';
+import { TmdbAttribution } from '@/components/TmdbAttribution';
 import { mockRecentWatches, type FilmWithActivity } from '@/data/mockFilms';
 import { storyTemplates, type TemplatePreset } from '@reelstory/ui-tokens';
 import { IndexedDbStorageAdapter, type StoryProject } from '@reelstory/storage';
 import type { SingleFilmLayout } from '@reelstory/templates';
-import type { Movie, FilmActivity } from '@reelstory/validation';
+import { MovieSchema, type Movie, type FilmActivity, type TmdbMovie } from '@reelstory/validation';
+import { TmdbClient } from '@reelstory/movie-providers';
 import { Film, Database, Grid2X2, Check } from 'lucide-react';
 
 export default function HomePage() {
@@ -146,6 +148,18 @@ export default function HomePage() {
     setTimeout(() => setStatusMessage(null), 4000);
   };
 
+  const handleAddTmdbMovie = async (tmdbMovie: TmdbMovie) => {
+    if (movies.some((movie) => movie.tmdbId === tmdbMovie.tmdbId)) return;
+
+    const client = new TmdbClient();
+    const movie = MovieSchema.parse(client.toMovieRecord(tmdbMovie, crypto.randomUUID()));
+    const updatedMovies = [movie, ...movies];
+    await storage.saveMovies(updatedMovies);
+    setMovies(updatedMovies);
+    setStatusMessage(`Added "${movie.title}" to your local library.`);
+    setTimeout(() => setStatusMessage(null), 3500);
+  };
+
   const recentWatchesList: FilmWithActivity[] = useMemo(() => {
     const movieMap = new Map(movies.map((m) => [m.id, m]));
     const result: FilmWithActivity[] = [];
@@ -182,6 +196,7 @@ export default function HomePage() {
               movies={movies}
               activities={activities}
               onSelectFilmForStory={handleCreateStory}
+              onAddTmdbMovie={handleAddTmdbMovie}
               onOpenImport={() => setIsImportModalOpen(true)}
             />
           ) : activeTab === 'create' ? (
@@ -443,6 +458,7 @@ export default function HomePage() {
             </>
           )}
         </main>
+        <TmdbAttribution />
       </div>
 
       <ImportModal

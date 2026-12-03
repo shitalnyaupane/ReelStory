@@ -13,7 +13,6 @@ export interface StoryProject {
 }
 
 export interface UserSettings {
-  tmdbApiKey?: string;
   theme: "dark" | "light";
   defaultTemplateId: string;
 }

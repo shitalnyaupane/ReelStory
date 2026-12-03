@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import type { Movie } from '@reelstory/validation';
 import { X, Check, Star, RefreshCw } from 'lucide-react';
+import { moviePosterUrl } from '@reelstory/movie-providers';
 
 interface TopFourPickerModalProps {
   isOpen: boolean;
@@ -110,13 +111,19 @@ export function TopFourPickerModal({
                 >
                   {movie ? (
                     <>
-                      <img
-                        src={movie.posterUrl}
-                        alt={movie.title}
-                        width={300}
-                        height={450}
-                        className="w-full h-full object-cover"
-                      />
+                      {moviePosterUrl(movie, 'thumbnail') ? (
+                        <img
+                          src={moviePosterUrl(movie, 'thumbnail')}
+                          alt={`Poster for ${movie.title}${movie.releaseYear ? ` (${movie.releaseYear})` : ''}`}
+                          width={300}
+                          height={450}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full items-center justify-center bg-elev px-1 text-center text-xs text-muted">
+                          No poster
+                        </span>
+                      )}
                       <div className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-black/75 text-accent text-[10px] font-mono flex items-center justify-center font-bold">
                         {slotIdx + 1}
                       </div>
@@ -148,15 +155,21 @@ export function TopFourPickerModal({
                   key={m.id}
                   onClick={() => handleSelectMovieForSlot(m)}
                   className="aspect-[2/3] rounded overflow-hidden cursor-pointer hover:ring-2 hover:ring-accent transition-all relative group"
-                  title={`${m.title} (${m.releaseYear})`}
+                  title={`${m.title}${m.releaseYear ? ` (${m.releaseYear})` : ''}`}
                 >
-                  <img
-                    src={m.posterUrl}
-                    alt={m.title}
-                    width={300}
-                    height={450}
-                    className="w-full h-full object-cover"
-                  />
+                  {moviePosterUrl(m, 'thumbnail') ? (
+                    <img
+                      src={moviePosterUrl(m, 'thumbnail')}
+                      alt={`Poster for ${m.title}${m.releaseYear ? ` (${m.releaseYear})` : ''}`}
+                      width={300}
+                      height={450}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full items-center justify-center bg-elev px-1 text-center text-xs text-muted">
+                      No poster
+                    </span>
+                  )}
                 </div>
               ))}
             </div>

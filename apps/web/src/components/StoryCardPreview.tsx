@@ -11,6 +11,7 @@ import {
 } from '@reelstory/templates';
 import { renderStoryDocumentToSvg } from '@reelstory/renderer';
 import { rasterizeSvgToBlob, downloadImageBlob } from '@reelstory/export';
+import { tmdbPosterImageUrl } from '@reelstory/movie-providers';
 import { Download, Loader2, Check } from 'lucide-react';
 
 interface StoryCardPreviewProps {
@@ -67,7 +68,17 @@ export function StoryCardPreview({
     setDownloadSuccess(false);
 
     try {
-      const exportSvg = renderStoryDocumentToSvg(storyDoc, { showSafeZones: false });
+      const exportDocument: StoryDocument = {
+        ...storyDoc,
+        elements: storyDoc.elements.map((element) => {
+          if (element.type !== 'poster') return element;
+          const posterPath = element.metadata?.posterPath;
+          if (typeof posterPath !== 'string') return element;
+          const originalUrl = tmdbPosterImageUrl(posterPath, 'export');
+          return originalUrl ? { ...element, content: originalUrl } : element;
+        }),
+      };
+      const exportSvg = renderStoryDocumentToSvg(exportDocument, { showSafeZones: false });
       const blob = await rasterizeSvgToBlob(exportSvg, {
         format,
         width: 1080,
