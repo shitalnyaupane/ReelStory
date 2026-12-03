@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FilmWithActivity } from '../data/mockFilms';
-import { Sparkles, Star } from 'lucide-react';
+import { Clapperboard, Star } from 'lucide-react';
 
 interface StoryPromptStripProps {
   item: FilmWithActivity;
@@ -9,6 +9,14 @@ interface StoryPromptStripProps {
 
 export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps) {
   const { movie, activity } = item;
+  const loggedDate = activity.watchedDate || activity.loggedDate.slice(0, 10);
+  const parsedDate = new Date(`${loggedDate}T00:00:00Z`);
+  const dateLabel = Number.isNaN(parsedDate.getTime())
+    ? 'Latest diary entry'
+    : `Watched ${new Intl.DateTimeFormat('en', {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+      }).format(parsedDate)}`;
 
   return (
     <section
@@ -20,13 +28,15 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
           <img
             src={movie.posterUrl}
             alt={`Poster for ${movie.title} (${movie.releaseYear})`}
+            width={56}
+            height={80}
             className="w-full h-full object-cover"
           />
         </div>
 
         <div className="flex flex-col min-w-0">
           <span className="font-body text-xs tracking-eyebrow uppercase text-accent font-medium mb-1">
-            Watched 2 days ago
+            {dateLabel}
           </span>
           <div className="flex items-baseline gap-2 flex-wrap">
             <h3 className="font-display text-xl sm:text-2xl font-semibold text-text truncate">
@@ -70,11 +80,10 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
           onClick={() => onCreateStory(item)}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-pill bg-accent hover:bg-accent-hover text-on-accent font-body font-semibold text-sm transition-all duration-200 shadow-accent focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.98]"
         >
-          <Sparkles className="w-4 h-4" aria-hidden="true" />
+          <Clapperboard className="w-4 h-4" aria-hidden="true" />
           <span>Turn into Story</span>
         </button>
       </div>
     </section>
   );
 }
-

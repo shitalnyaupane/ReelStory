@@ -201,6 +201,8 @@ export function LibraryView({
                   <img
                     src={movie.posterUrl}
                     alt={`Poster for ${movie.title} (${movie.releaseYear})`}
+                    width={600}
+                    height={900}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
                   />
@@ -342,4 +344,3 @@ export function LibraryView({
     </div>
   );
 }
-

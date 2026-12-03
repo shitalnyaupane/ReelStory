@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FilmWithActivity } from '../data/mockFilms';
-import { Star, Sparkles } from 'lucide-react';
+import { Clapperboard, Star } from 'lucide-react';
 
 interface PosterCardProps {
   item: FilmWithActivity;
@@ -11,52 +11,51 @@ export function PosterCard({ item, onSelect }: PosterCardProps) {
   const { movie, activity } = item;
 
   return (
-    <article
-      onClick={() => onSelect(item)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect(item);
-        }
-      }}
-      tabIndex={0}
-      role="button"
-      aria-label={`Select ${movie.title} (${movie.releaseYear}) to design story`}
-      className="group relative flex flex-col cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-accent rounded-sm"
-    >
-      <div className="relative aspect-[2/3] w-full rounded-sm overflow-hidden bg-surface border border-white/10 shadow-level0 transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:shadow-level1">
-        <img
-          src={movie.posterUrl}
-          alt={`Poster for ${movie.title} (${movie.releaseYear})`}
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-          loading="lazy"
-        />
+    <article>
+      <button
+        type="button"
+        onClick={() => onSelect(item)}
+        aria-label={`Create a story for ${movie.title} (${movie.releaseYear})`}
+        className="group relative flex w-full flex-col rounded-sm text-left focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <span className="relative block aspect-[2/3] w-full overflow-hidden rounded-sm border border-white/10 bg-surface shadow-level0 transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:shadow-level1">
+          <img
+            src={movie.posterUrl}
+            alt=""
+            width={600}
+            height={900}
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            loading="lazy"
+          />
 
-        <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-sm pointer-events-none" />
+          <span className="pointer-events-none absolute inset-0 rounded-sm ring-1 ring-inset ring-white/10" />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
-          <div className="flex items-center gap-1.5 text-accent font-body font-semibold text-xs tracking-wider uppercase">
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Create story</span>
-          </div>
-        </div>
-      </div>
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 flex items-end bg-gradient-to-t from-bg/95 via-bg/40 to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          >
+            <span className="flex items-center gap-1.5 font-body text-xs font-semibold uppercase tracking-wider text-accent">
+              <Clapperboard className="h-3.5 w-3.5" />
+              <span>Create story</span>
+            </span>
+          </span>
+        </span>
 
-      <div className="mt-2.5 flex flex-col gap-0.5">
-        <h4 className="font-body font-medium text-sm text-text truncate group-hover:text-accent transition-colors">
-          {movie.title}
-        </h4>
-        <div className="flex items-center justify-between text-xs font-mono text-muted">
-          <span>{movie.releaseYear}</span>
-          {activity.rating && (
-            <div className="flex items-center gap-1 text-accent font-medium">
-              <Star className="w-3 h-3 fill-accent" aria-hidden="true" />
-              <span>{activity.rating.toFixed(1)}</span>
-            </div>
-          )}
-        </div>
-      </div>
+        <span className="mt-2.5 flex flex-col gap-0.5">
+          <span className="truncate font-body text-sm font-medium text-text transition-colors group-hover:text-accent">
+            {movie.title}
+          </span>
+          <span className="flex items-center justify-between font-mono text-xs text-muted">
+            <span>{movie.releaseYear}</span>
+            {activity.rating && (
+              <span className="flex items-center gap-1 font-medium text-accent">
+                <Star className="h-3 w-3 fill-accent" aria-hidden="true" />
+                <span>{activity.rating.toFixed(1)}</span>
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
     </article>
   );
 }
-

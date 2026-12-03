@@ -1,13 +1,22 @@
-import type { Movie, FilmActivity, ImportedProfile } from '@reelstory/validation';
-import type { IStorageAdapter, UserSettings } from './storage-adapter';
+import type {
+  Movie,
+  FilmActivity,
+  ImportedProfile,
+} from "@reelstory/validation";
+import type {
+  IStorageAdapter,
+  StoryProject,
+  UserSettings,
+} from "./storage-adapter";
 
 export class InMemoryStorageAdapter implements IStorageAdapter {
   private movies = new Map<string, Movie>();
   private activities = new Map<string, FilmActivity>();
+  private projects = new Map<string, StoryProject>();
   private profile: ImportedProfile | null = null;
   private settings: UserSettings = {
-    theme: 'dark',
-    defaultTemplateId: 'noir',
+    theme: "dark",
+    defaultTemplateId: "noir",
   };
 
   async init(): Promise<void> {}
@@ -33,7 +42,9 @@ export class InMemoryStorageAdapter implements IStorageAdapter {
   }
 
   async getActivitiesByMovieId(movieId: string): Promise<FilmActivity[]> {
-    return Array.from(this.activities.values()).filter((a) => a.movieId === movieId);
+    return Array.from(this.activities.values()).filter(
+      (a) => a.movieId === movieId,
+    );
   }
 
   async saveProfile(profile: ImportedProfile): Promise<void> {
@@ -52,9 +63,28 @@ export class InMemoryStorageAdapter implements IStorageAdapter {
     return { ...this.settings };
   }
 
+  async saveProject(project: StoryProject): Promise<void> {
+    this.projects.set(project.id, project);
+  }
+
+  async getProjects(): Promise<StoryProject[]> {
+    return Array.from(this.projects.values()).sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    );
+  }
+
+  async getProjectById(id: string): Promise<StoryProject | null> {
+    return this.projects.get(id) || null;
+  }
+
+  async deleteProject(id: string): Promise<void> {
+    this.projects.delete(id);
+  }
+
   async clearAll(): Promise<void> {
     this.movies.clear();
     this.activities.clear();
+    this.projects.clear();
     this.profile = null;
   }
 }

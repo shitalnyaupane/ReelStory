@@ -3,13 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import {
   Film,
-  Sparkles,
+  Clapperboard,
   LayoutGrid,
   FolderClosed,
-  Settings,
   Sun,
   Moon,
-  Clapperboard,
+  House,
 } from 'lucide-react';
 
 interface SidebarRailProps {
@@ -34,20 +33,19 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
   };
 
   const navItems = [
-    { id: 'home', label: 'Studio Home', icon: Clapperboard },
+    { id: 'home', label: 'Studio Home', icon: House },
     { id: 'movies', label: 'Film Library', icon: Film },
-    { id: 'create', label: 'Story Studio', icon: Sparkles },
+    { id: 'create', label: 'Story Studio', icon: Clapperboard },
     { id: 'templates', label: 'Template Gallery', icon: LayoutGrid },
     { id: 'projects', label: 'Saved Stories', icon: FolderClosed },
-    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
     <aside
-      className="fixed left-0 top-0 bottom-0 w-[76px] bg-bg border-r border-line flex flex-col items-center py-6 z-40 select-none"
+      className="fixed bottom-0 left-0 right-0 z-40 flex h-16 select-none items-center justify-between border-t border-line bg-bg px-2 py-2 md:bottom-0 md:left-0 md:right-auto md:top-0 md:h-screen md:w-[76px] md:flex-col md:justify-start md:border-r md:border-t-0 md:px-0 md:py-6"
       aria-label="Application navigation"
     >
-      <div className="mb-8 flex items-center justify-center">
+      <div className="hidden items-center justify-center md:mb-8 md:flex">
         <div
           className="w-10 h-10 rounded-sm bg-surface border border-line flex items-center justify-center shadow-level0"
           title="ReelStory"
@@ -58,7 +56,7 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
         </div>
       </div>
 
-      <nav className="flex-1 w-full flex flex-col items-center gap-3" aria-label="Primary">
+      <nav className="flex h-full flex-1 items-center justify-around gap-1 md:w-full md:flex-col md:items-center md:justify-start md:gap-3" aria-label="Primary">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -67,7 +65,7 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
             <button
               key={item.id}
               onClick={() => onTabChange(item.id)}
-              className={`relative w-12 h-12 rounded-sm flex items-center justify-center transition-all duration-200 group focus-visible:outline-2 focus-visible:outline-accent ${
+              className={`group relative flex h-11 w-11 items-center justify-center rounded-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-accent md:h-12 md:w-12 ${
                 isActive
                   ? 'bg-surface text-accent'
                   : 'text-muted hover:text-text hover:bg-surface/50'
@@ -78,11 +76,11 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
             >
               {isActive && (
                 <span
-                  className="absolute left-[-14px] top-2 bottom-2 w-[3px] bg-accent rounded-r"
+                  className="absolute bottom-[-8px] left-2 right-2 h-[3px] rounded-t bg-accent md:bottom-2 md:left-[-14px] md:right-auto md:top-2 md:h-auto md:w-[3px] md:rounded-r md:rounded-t-none"
                   aria-hidden="true"
                 />
               )}
-              <Icon className="w-5 h-5 transition-transform duration-200 group-hover:scale-110" />
+              <Icon className="h-5 w-5 transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
 
               <span className="sr-only">{item.label}</span>
             </button>
@@ -90,7 +88,7 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
         })}
       </nav>
 
-      <div className="pt-4 border-t border-line/60 w-full flex flex-col items-center">
+      <div className="flex h-full items-center border-l border-line/60 pl-2 md:h-auto md:w-full md:flex-col md:border-l-0 md:border-t md:items-center md:pt-4 md:pl-0">
         <button
           onClick={toggleTheme}
           className="w-11 h-11 rounded-sm text-muted hover:text-text hover:bg-surface flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-accent"
@@ -107,4 +105,3 @@ export function SidebarRail({ activeTab, onTabChange }: SidebarRailProps) {
     </aside>
   );
 }
-

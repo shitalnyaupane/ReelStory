@@ -9,25 +9,19 @@ interface TemplateCardProps {
 
 export function TemplateCard({ template, isSelected, onSelect }: TemplateCardProps) {
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onSelect(template)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect(template);
-        }
-      }}
-      tabIndex={0}
-      role="button"
       aria-label={`Select ${template.name} template for ${template.bestFor}`}
-      className={`group relative min-h-[190px] rounded-md p-5 flex flex-col justify-between border cursor-pointer select-none transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-accent hover:-translate-y-1 ${
+      aria-pressed={isSelected}
+      className={`group relative min-h-[190px] rounded-md p-5 flex w-full flex-col justify-between border text-left select-none transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-accent hover:-translate-y-1 ${
         isSelected
           ? 'border-accent shadow-accent'
           : 'border-line hover:border-accent'
       }`}
       style={{ backgroundColor: template.bg }}
     >
-      <div className="flex items-center gap-1.5" aria-hidden="true">
+      <span className="flex items-center gap-1.5" aria-hidden="true">
         <span
           className="w-3 h-3 rounded-full border border-white/20"
           style={{ backgroundColor: template.bg }}
@@ -40,24 +34,23 @@ export function TemplateCard({ template, isSelected, onSelect }: TemplateCardPro
           className="w-3 h-3 rounded-full border border-black/10"
           style={{ backgroundColor: template.text }}
         />
-      </div>
+      </span>
 
-      <div className="absolute top-4 right-4 font-mono text-[10px] tracking-wider text-muted/60 uppercase">
+      <span className="absolute top-4 right-4 font-mono text-[10px] tracking-wider text-muted/60 uppercase">
         9:16
-      </div>
+      </span>
 
-      <div className="flex flex-col gap-1">
-        <h4
+      <span className="flex flex-col gap-1">
+        <span
           className="font-display font-semibold text-2xl tracking-tight transition-colors group-hover:opacity-95"
           style={{ color: template.text }}
         >
           {template.name}
-        </h4>
-        <p className="text-xs font-body font-normal opacity-70" style={{ color: template.text }}>
+        </span>
+        <span className="text-xs font-body font-normal opacity-70" style={{ color: template.text }}>
           {template.bestFor}
-        </p>
-      </div>
-    </div>
+        </span>
+      </span>
+    </button>
   );
 }
-

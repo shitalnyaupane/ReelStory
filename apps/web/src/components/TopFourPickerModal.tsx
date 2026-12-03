@@ -113,6 +113,8 @@ export function TopFourPickerModal({
                       <img
                         src={movie.posterUrl}
                         alt={movie.title}
+                        width={300}
+                        height={450}
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-black/75 text-accent text-[10px] font-mono flex items-center justify-center font-bold">
@@ -148,7 +150,13 @@ export function TopFourPickerModal({
                   className="aspect-[2/3] rounded overflow-hidden cursor-pointer hover:ring-2 hover:ring-accent transition-all relative group"
                   title={`${m.title} (${m.releaseYear})`}
                 >
-                  <img src={m.posterUrl} alt={m.title} className="w-full h-full object-cover" />
+                  <img
+                    src={m.posterUrl}
+                    alt={m.title}
+                    width={300}
+                    height={450}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               ))}
             </div>

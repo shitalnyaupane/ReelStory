@@ -10,18 +10,23 @@ import { StoryCardPreview } from '@/components/StoryCardPreview';
 import { ImportModal } from '@/components/ImportModal';
 import { LibraryView } from '@/components/LibraryView';
 import { TopFourPickerModal } from '@/components/TopFourPickerModal';
+import { StoryEditor } from '@/components/StoryEditor';
+import { TemplateGalleryView } from '@/components/TemplateGalleryView';
+import { SavedProjectsView } from '@/components/SavedProjectsView';
 import { mockRecentWatches, type FilmWithActivity } from '@/data/mockFilms';
 import { storyTemplates, type TemplatePreset } from '@reelstory/ui-tokens';
-import { IndexedDbStorageAdapter } from '@reelstory/storage';
+import { IndexedDbStorageAdapter, type StoryProject } from '@reelstory/storage';
 import type { SingleFilmLayout } from '@reelstory/templates';
 import type { Movie, FilmActivity } from '@reelstory/validation';
-import { Flame, Film, Sparkles, ShieldCheck, Grid2X2 } from 'lucide-react';
+import { Film, Database, Grid2X2, Check } from 'lucide-react';
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState('home');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isTopFourModalOpen, setIsTopFourModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [storageReady, setStorageReady] = useState(false);
+  const [openedProject, setOpenedProject] = useState<StoryProject | null>(null);
 
   const [generatorMode, setGeneratorMode] = useState<'single' | 'top4'>('single');
   const [singleLayout, setSingleLayout] = useState<SingleFilmLayout>('spotlight');
@@ -76,6 +81,7 @@ export default function HomePage() {
     async function loadStored() {
       try {
         await storage.init();
+        setStorageReady(true);
         const storedMovies = await storage.getMovies();
         const storedActivities = await storage.getActivities();
 
@@ -98,6 +104,7 @@ export default function HomePage() {
           await storage.saveActivities(seedActivities);
         }
       } catch (err) {
+        setStorageReady(true);
         console.warn('Storage initialization fallback:', err);
       }
     }
@@ -107,7 +114,8 @@ export default function HomePage() {
   const handleCreateStory = (item: FilmWithActivity) => {
     setSelectedFilm(item);
     setGeneratorMode('single');
-    setActiveTab('home');
+    setOpenedProject(null);
+    setActiveTab('create');
     setStatusMessage(`Loaded "${item.movie.title}" into story studio.`);
     setTimeout(() => setStatusMessage(null), 3500);
   };
@@ -158,13 +166,13 @@ export default function HomePage() {
       <SidebarRail activeTab={activeTab} onTabChange={setActiveTab} />
 
       <div className="flex-1 md:pl-[76px] flex flex-col">
-        <main className="w-full max-w-[1180px] mx-auto px-5 sm:px-8 md:px-10 py-10 sm:py-14 flex flex-col gap-12 sm:gap-14">
+        <main className="w-full max-w-[1180px] mx-auto px-5 sm:px-8 md:px-10 py-10 pb-24 sm:py-14 md:pb-14 flex flex-col gap-12 sm:gap-14">
           {statusMessage && (
             <div
               role="status"
               className="fixed top-6 right-6 z-50 bg-elev border border-accent text-text px-4 py-3 rounded-md shadow-accent text-sm flex items-center gap-2 animate-fade-in"
             >
-              <Sparkles className="w-4 h-4 text-accent" aria-hidden="true" />
+              <Check className="w-4 h-4 text-accent" aria-hidden="true" />
               <span>{statusMessage}</span>
             </div>
           )}
@@ -175,6 +183,43 @@ export default function HomePage() {
               activities={activities}
               onSelectFilmForStory={handleCreateStory}
               onOpenImport={() => setIsImportModalOpen(true)}
+            />
+          ) : activeTab === 'create' ? (
+            <StoryEditor
+              key={`${openedProject?.id ?? selectedFilm.activity.id}-${openedProject?.updatedAt ?? selectedTemplate.id}`}
+              film={selectedFilm}
+              mode={generatorMode}
+              topFourFilms={topFourFilms}
+              topFourTitle={topFourTitle}
+              singleLayout={singleLayout}
+              templateId={selectedTemplate.id}
+              storage={storage}
+              storageReady={storageReady}
+              initialProject={openedProject}
+              onBack={() => {
+                setOpenedProject(null);
+                setActiveTab('home');
+              }}
+            />
+          ) : activeTab === 'templates' ? (
+            <TemplateGalleryView
+              selectedTemplateId={selectedTemplate.id}
+              onSelect={(template) => {
+                setSelectedTemplate(template);
+                setOpenedProject(null);
+                setActiveTab('create');
+              }}
+              onBack={() => setActiveTab('home')}
+            />
+          ) : activeTab === 'projects' ? (
+            <SavedProjectsView
+              storage={storage}
+              storageReady={storageReady}
+              onOpen={(project) => {
+                setOpenedProject(project);
+                setActiveTab('create');
+              }}
+              onBack={() => setActiveTab('home')}
             />
           ) : (
             <>
@@ -201,11 +246,6 @@ export default function HomePage() {
 
                   <div className="flex items-center gap-6 sm:gap-8 pt-4 border-t border-line/60 mt-2 flex-wrap">
                     <div className="flex items-center gap-2">
-                      <Flame className="w-4 h-4 text-accent" aria-hidden="true" />
-                      <span className="font-mono text-sm font-semibold text-text">14 Days</span>
-                      <span className="text-muted text-xs">Diary Streak</span>
-                    </div>
-                    <div className="flex items-center gap-2">
                       <Film className="w-4 h-4 text-muted" aria-hidden="true" />
                       <span className="font-mono text-sm font-semibold text-text">
                         {movies.length} Films
@@ -213,9 +253,9 @@ export default function HomePage() {
                       <span className="text-muted text-xs">In Library</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-muted" aria-hidden="true" />
-                      <span className="font-mono text-sm font-semibold text-text">100% Local</span>
-                      <span className="text-muted text-xs">IndexedDB Storage</span>
+                      <Database className="w-4 h-4 text-muted" aria-hidden="true" />
+                      <span className="font-mono text-sm font-semibold text-text">Browser storage</span>
+                      <span className="text-muted text-xs">IndexedDB when available</span>
                     </div>
                   </div>
                 </div>
@@ -276,6 +316,16 @@ export default function HomePage() {
                         ? 'Select a layout and color template for this film story card.'
                         : '2 × 2 poster grid composition featuring your 4 chosen films.'}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenedProject(null);
+                        setActiveTab('create');
+                      }}
+                      className="mt-4 min-h-11 border border-accent px-4 text-sm font-medium text-accent hover:bg-accent/10"
+                    >
+                      Edit this story
+                    </button>
                   </div>
 
                   {generatorMode === 'single' && (

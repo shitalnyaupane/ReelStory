@@ -1,40 +1,45 @@
-import type { Movie, FilmActivity, StoryDocument, StoryElement } from '@reelstory/validation';
-import { computePosterGlowPalette } from './poster-glow';
+import type {
+  Movie,
+  FilmActivity,
+  StoryDocument,
+  StoryElement,
+} from "@reelstory/validation";
+import { computePosterGlowPalette } from "./poster-glow";
 
-export type SingleFilmLayout = 'spotlight' | 'cinematic' | 'review' | 'minimal';
+export type SingleFilmLayout = "spotlight" | "cinematic" | "review" | "minimal";
 
 export interface SingleFilmOptions {
   layout?: SingleFilmLayout;
-  templateId?: 'noir' | 'film-stock' | 'midnight' | 'poster-glow';
+  templateId?: "noir" | "film-stock" | "midnight" | "poster-glow";
   customTitle?: string;
   customReview?: string;
-  aspectRatio?: '9:16' | '1:1';
+  aspectRatio?: "9:16" | "1:1";
 }
 
 export function buildSingleFilmDocument(
   movie: Movie,
   activity: FilmActivity,
-  options: SingleFilmOptions = {}
+  options: SingleFilmOptions = {},
 ): StoryDocument {
-  const layout = options.layout || 'spotlight';
-  const templateId = options.templateId || 'noir';
+  const layout = options.layout || "spotlight";
+  const templateId = options.templateId || "noir";
   const canvasWidth = 1080;
-  const canvasHeight = options.aspectRatio === '1:1' ? 1080 : 1920;
+  const canvasHeight = options.aspectRatio === "1:1" ? 1080 : 1920;
 
-  let bg = '#0A0A0C';
-  let text = '#F2EFE8';
-  let accent = '#E6A94B';
+  let bg = "#0A0A0C";
+  let text = "#F2EFE8";
+  let accent = "#E6A94B";
   let gradient: string | undefined = undefined;
 
-  if (templateId === 'film-stock') {
-    bg = '#EFE8D8';
-    text = '#1C1A17';
-    accent = '#B3472E';
-  } else if (templateId === 'midnight') {
-    bg = '#0D1524';
-    text = '#E8EEF8';
-    accent = '#7FA6E0';
-  } else if (templateId === 'poster-glow') {
+  if (templateId === "film-stock") {
+    bg = "#EFE8D8";
+    text = "#1C1A17";
+    accent = "#A63D25";
+  } else if (templateId === "midnight") {
+    bg = "#0D1524";
+    text = "#E8EEF8";
+    accent = "#7FA6E0";
+  } else if (templateId === "poster-glow") {
     const glow = computePosterGlowPalette(movie.title, movie.posterUrl);
     bg = glow.topColor;
     gradient = `linear-gradient(180deg, ${glow.topColor} 0%, ${glow.bottomColor} 100%)`;
@@ -46,15 +51,15 @@ export function buildSingleFilmDocument(
   const reviewText = options.customReview || activity.reviewText;
   const elements: StoryElement[] = [];
 
-  if (layout === 'cinematic') {
+  if (layout === "cinematic") {
     const posterWidth = Math.round(canvasWidth * 0.72);
     const posterHeight = Math.round(posterWidth * 1.38);
     const posterX = Math.round((canvasWidth - posterWidth) / 2);
     const posterY = 280;
 
     elements.push({
-      id: 'el-poster',
-      type: 'poster',
+      id: "el-poster",
+      type: "poster",
       rect: {
         x: posterX,
         y: posterY,
@@ -65,10 +70,10 @@ export function buildSingleFilmDocument(
       },
       style: {
         borderRadius: 20,
-        shadowColor: 'rgba(0,0,0,0.75)',
+        shadowColor: "rgba(0,0,0,0.75)",
         shadowBlur: 70,
         shadowOffsetY: 28,
-        stroke: 'rgba(255,255,255,0.15)',
+        stroke: "rgba(255,255,255,0.15)",
         strokeWidth: 2,
       },
       content: movie.posterUrl,
@@ -77,8 +82,8 @@ export function buildSingleFilmDocument(
 
     const titleY = posterY + posterHeight + 60;
     elements.push({
-      id: 'el-title',
-      type: 'text',
+      id: "el-title",
+      type: "text",
       rect: {
         x: 80,
         y: titleY,
@@ -91,16 +96,16 @@ export function buildSingleFilmDocument(
         fill: text,
         fontFamily: '"Cormorant Garamond", Georgia, serif',
         fontSize: 64,
-        fontWeight: '600',
-        textAlign: 'center',
+        fontWeight: "600",
+        textAlign: "center",
         lineHeight: 1.1,
       },
       content: titleText,
     });
 
     elements.push({
-      id: 'el-meta',
-      type: 'text',
+      id: "el-meta",
+      type: "text",
       rect: {
         x: 80,
         y: titleY + 75,
@@ -114,20 +119,20 @@ export function buildSingleFilmDocument(
         opacity: 0.75,
         fontFamily: '"Space Mono", "JetBrains Mono", monospace',
         fontSize: 24,
-        letterSpacing: '0.22em',
-        textAlign: 'center',
+        letterSpacing: "0.22em",
+        textAlign: "center",
       },
-      content: `${movie.releaseYear} • ${movie.director || 'CINEMA'}`,
+      content: `${movie.releaseYear} • ${movie.director || "CINEMA"}`,
     });
-  } else if (layout === 'review') {
+  } else if (layout === "review") {
     const posterWidth = 320;
     const posterHeight = Math.round(posterWidth * 1.4);
     const posterX = Math.round((canvasWidth - posterWidth) / 2);
     const posterY = 280;
 
     elements.push({
-      id: 'el-poster',
-      type: 'poster',
+      id: "el-poster",
+      type: "poster",
       rect: {
         x: posterX,
         y: posterY,
@@ -138,10 +143,10 @@ export function buildSingleFilmDocument(
       },
       style: {
         borderRadius: 14,
-        shadowColor: 'rgba(0,0,0,0.65)',
+        shadowColor: "rgba(0,0,0,0.65)",
         shadowBlur: 45,
         shadowOffsetY: 18,
-        stroke: 'rgba(255,255,255,0.12)',
+        stroke: "rgba(255,255,255,0.12)",
         strokeWidth: 2,
       },
       content: movie.posterUrl,
@@ -149,8 +154,8 @@ export function buildSingleFilmDocument(
 
     const titleY = posterY + posterHeight + 45;
     elements.push({
-      id: 'el-title',
-      type: 'text',
+      id: "el-title",
+      type: "text",
       rect: {
         x: 80,
         y: titleY,
@@ -163,16 +168,16 @@ export function buildSingleFilmDocument(
         fill: text,
         fontFamily: '"Cormorant Garamond", Georgia, serif',
         fontSize: 48,
-        fontWeight: '600',
-        textAlign: 'center',
+        fontWeight: "600",
+        textAlign: "center",
       },
       content: titleText,
     });
 
     if (activity.rating) {
       elements.push({
-        id: 'el-stars',
-        type: 'rating_stars',
+        id: "el-stars",
+        type: "rating_stars",
         rect: {
           x: (canvasWidth - 260) / 2,
           y: titleY + 65,
@@ -188,8 +193,8 @@ export function buildSingleFilmDocument(
 
     if (reviewText) {
       elements.push({
-        id: 'el-review',
-        type: 'text',
+        id: "el-review",
+        type: "text",
         rect: {
           x: 100,
           y: titleY + (activity.rating ? 130 : 75),
@@ -201,23 +206,23 @@ export function buildSingleFilmDocument(
         style: {
           fill: text,
           fontFamily: '"Cormorant Garamond", Georgia, serif',
-          fontStyle: 'italic',
+          fontStyle: "italic",
           fontSize: 38,
           lineHeight: 1.45,
-          textAlign: 'center',
+          textAlign: "center",
         },
         content: `“${reviewText}”`,
       });
     }
-  } else if (layout === 'minimal') {
+  } else if (layout === "minimal") {
     const posterWidth = 420;
     const posterHeight = Math.round(posterWidth * 1.4);
     const posterX = Math.round((canvasWidth - posterWidth) / 2);
     const posterY = 460;
 
     elements.push({
-      id: 'el-date-header',
-      type: 'date_badge',
+      id: "el-date-header",
+      type: "date_badge",
       rect: {
         x: 100,
         y: 350,
@@ -230,15 +235,17 @@ export function buildSingleFilmDocument(
         fill: accent,
         fontFamily: '"Space Mono", "JetBrains Mono", monospace',
         fontSize: 24,
-        letterSpacing: '0.25em',
-        textAlign: 'center',
+        letterSpacing: "0.25em",
+        textAlign: "center",
       },
-      content: activity.watchedDate ? activity.watchedDate.replace(/-/g, '.') : 'WATCHED',
+      content: activity.watchedDate
+        ? activity.watchedDate.replace(/-/g, ".")
+        : "WATCHED",
     });
 
     elements.push({
-      id: 'el-poster',
-      type: 'poster',
+      id: "el-poster",
+      type: "poster",
       rect: {
         x: posterX,
         y: posterY,
@@ -249,10 +256,10 @@ export function buildSingleFilmDocument(
       },
       style: {
         borderRadius: 16,
-        shadowColor: 'rgba(0,0,0,0.65)',
+        shadowColor: "rgba(0,0,0,0.65)",
         shadowBlur: 50,
         shadowOffsetY: 20,
-        stroke: 'rgba(255,255,255,0.12)',
+        stroke: "rgba(255,255,255,0.12)",
         strokeWidth: 2,
       },
       content: movie.posterUrl,
@@ -260,8 +267,8 @@ export function buildSingleFilmDocument(
 
     const titleY = posterY + posterHeight + 60;
     elements.push({
-      id: 'el-title',
-      type: 'text',
+      id: "el-title",
+      type: "text",
       rect: {
         x: 80,
         y: titleY,
@@ -274,16 +281,16 @@ export function buildSingleFilmDocument(
         fill: text,
         fontFamily: '"Cormorant Garamond", Georgia, serif',
         fontSize: 54,
-        fontWeight: '600',
-        textAlign: 'center',
+        fontWeight: "600",
+        textAlign: "center",
       },
       content: titleText,
     });
 
     if (activity.rating) {
       elements.push({
-        id: 'el-stars',
-        type: 'rating_stars',
+        id: "el-stars",
+        type: "rating_stars",
         rect: {
           x: (canvasWidth - 260) / 2,
           y: titleY + 70,
@@ -303,8 +310,8 @@ export function buildSingleFilmDocument(
     const posterY = 320;
 
     elements.push({
-      id: 'el-date-header',
-      type: 'date_badge',
+      id: "el-date-header",
+      type: "date_badge",
       rect: {
         x: 100,
         y: 180,
@@ -318,17 +325,17 @@ export function buildSingleFilmDocument(
         opacity: 0.6,
         fontFamily: '"Space Mono", "JetBrains Mono", monospace',
         fontSize: 22,
-        letterSpacing: '0.2em',
-        textAlign: 'center',
+        letterSpacing: "0.2em",
+        textAlign: "center",
       },
       content: activity.watchedDate
-        ? `DIARY • ${activity.watchedDate.replace(/-/g, '.')}`
-        : 'DIARY WATCH',
+        ? `DIARY • ${activity.watchedDate.replace(/-/g, ".")}`
+        : "DIARY WATCH",
     });
 
     elements.push({
-      id: 'el-poster',
-      type: 'poster',
+      id: "el-poster",
+      type: "poster",
       rect: {
         x: posterX,
         y: posterY,
@@ -339,10 +346,10 @@ export function buildSingleFilmDocument(
       },
       style: {
         borderRadius: 16,
-        shadowColor: 'rgba(0,0,0,0.7)',
+        shadowColor: "rgba(0,0,0,0.7)",
         shadowBlur: 60,
         shadowOffsetY: 24,
-        stroke: 'rgba(255,255,255,0.1)',
+        stroke: "rgba(255,255,255,0.1)",
         strokeWidth: 2,
       },
       content: movie.posterUrl,
@@ -350,8 +357,8 @@ export function buildSingleFilmDocument(
 
     const titleY = posterY + posterHeight + 60;
     elements.push({
-      id: 'el-title',
-      type: 'text',
+      id: "el-title",
+      type: "text",
       rect: {
         x: 80,
         y: titleY,
@@ -364,18 +371,20 @@ export function buildSingleFilmDocument(
         fill: text,
         fontFamily: '"Cormorant Garamond", Georgia, serif',
         fontSize: 58,
-        fontWeight: '600',
-        textAlign: 'center',
+        fontWeight: "600",
+        textAlign: "center",
         lineHeight: 1.1,
       },
       content: titleText,
     });
 
     const metaY = titleY + 70;
-    const runtimeStr = movie.runtimeMinutes ? `${movie.runtimeMinutes} MIN` : movie.director?.toUpperCase();
+    const runtimeStr = movie.runtimeMinutes
+      ? `${movie.runtimeMinutes} MIN`
+      : movie.director?.toUpperCase();
     elements.push({
-      id: 'el-meta',
-      type: 'text',
+      id: "el-meta",
+      type: "text",
       rect: {
         x: 80,
         y: metaY,
@@ -389,16 +398,18 @@ export function buildSingleFilmDocument(
         opacity: 0.7,
         fontFamily: '"Space Mono", "JetBrains Mono", monospace',
         fontSize: 24,
-        letterSpacing: '0.22em',
-        textAlign: 'center',
+        letterSpacing: "0.22em",
+        textAlign: "center",
       },
-      content: runtimeStr ? `${movie.releaseYear} • ${runtimeStr}` : `${movie.releaseYear}`,
+      content: runtimeStr
+        ? `${movie.releaseYear} • ${runtimeStr}`
+        : `${movie.releaseYear}`,
     });
 
     if (activity.rating) {
       elements.push({
-        id: 'el-stars',
-        type: 'rating_stars',
+        id: "el-stars",
+        type: "rating_stars",
         rect: {
           x: (canvasWidth - 260) / 2,
           y: metaY + 50,
@@ -414,8 +425,8 @@ export function buildSingleFilmDocument(
 
     if (reviewText) {
       elements.push({
-        id: 'el-review',
-        type: 'text',
+        id: "el-review",
+        type: "text",
         rect: {
           x: 120,
           y: metaY + (activity.rating ? 115 : 60),
@@ -428,10 +439,10 @@ export function buildSingleFilmDocument(
           fill: text,
           opacity: 0.85,
           fontFamily: '"Inter", system-ui, sans-serif',
-          fontStyle: 'italic',
+          fontStyle: "italic",
           fontSize: 28,
           lineHeight: 1.5,
-          textAlign: 'center',
+          textAlign: "center",
         },
         content: `“${reviewText}”`,
       });
@@ -439,8 +450,8 @@ export function buildSingleFilmDocument(
   }
 
   elements.push({
-    id: 'el-footer',
-    type: 'footer_mark',
+    id: "el-footer",
+    type: "footer_mark",
     rect: {
       x: 100,
       y: canvasHeight - 140,
@@ -454,21 +465,21 @@ export function buildSingleFilmDocument(
       opacity: 0.55,
       fontFamily: '"Space Mono", "JetBrains Mono", monospace',
       fontSize: 20,
-      letterSpacing: '0.35em',
-      textAlign: 'center',
+      letterSpacing: "0.35em",
+      textAlign: "center",
     },
-    content: 'REELSTORY',
+    content: "REELSTORY",
   });
 
   return {
-    version: '1.0.0',
+    version: "1.0.0",
     id: `doc-${movie.id}-${layout}-${Date.now()}`,
     templateId,
     title: `${movie.title} Story`,
     canvas: {
       width: canvasWidth,
       height: canvasHeight,
-      aspectRatio: options.aspectRatio || '9:16',
+      aspectRatio: options.aspectRatio || "9:16",
       backgroundColor: bg,
       backgroundGradient: gradient,
       safeZones: { top: 250, bottom: 250 },
