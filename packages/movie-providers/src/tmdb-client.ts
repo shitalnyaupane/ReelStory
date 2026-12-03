@@ -1,129 +1,148 @@
-import type { Movie } from '@reelstory/validation';
+import {
+  TmdbMovieSchema,
+  TmdbSearchRequestSchema,
+  TmdbSearchResponseSchema,
+  type Movie,
+  type TmdbMovie,
+  type TmdbSearchRequest,
+  type TmdbSearchResponse,
+} from "@reelstory/validation";
+import { tmdbBackdropImageUrl, tmdbPosterImageUrl } from "./tmdb-image-url";
 
-export interface TmdbMovieSearchResult {
-  id: number;
-  title: string;
-  release_date?: string;
-  poster_path?: string | null;
-  backdrop_path?: string | null;
-  overview?: string;
-}
-
-export interface TmdbMovieDetails {
-  id: number;
-  title: string;
-  release_date: string;
-  runtime?: number;
-  poster_path?: string | null;
-  backdrop_path?: string | null;
-  overview?: string;
-  genres?: { id: number; name: string }[];
-  credits?: {
-    crew?: { job: string; name: string }[];
+interface TmdbGatewayErrorBody {
+  error?: {
+    code?: string;
+    message?: string;
+    retryAfterSeconds?: number;
   };
 }
 
-export class TmdbClient {
-  private apiKey?: string;
-  private cache = new Map<string, any>();
-  private readonly baseUrl = 'https://api.themoviedb.org/3';
-  private readonly imageBaseUrl = 'https://image.tmdb.org/t/p/w780';
+export class TmdbGatewayError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly retryAfterSeconds?: number;
 
-  constructor(apiKey?: string) {
-    this.apiKey = apiKey;
-  }
-
-  setApiKey(key: string) {
-    this.apiKey = key;
-  }
-
-  hasApiKey(): boolean {
-    return Boolean(this.apiKey && this.apiKey.trim().length > 0);
-  }
-
-  async searchMovie(title: string, year?: number): Promise<TmdbMovieSearchResult | null> {
-    if (!this.hasApiKey()) return null;
-
-    const cacheKey = `search:${title.toLowerCase()}:${year || ''}`;
-    if (this.cache.has(cacheKey)) {
-      return this.cache.get(cacheKey);
-    }
-
-    try {
-      const url = new URL(`${this.baseUrl}/search/movie`);
-      url.searchParams.set('api_key', this.apiKey!);
-      url.searchParams.set('query', title);
-      if (year) {
-        url.searchParams.set('year', year.toString());
-      }
-
-      const res = await fetch(url.toString());
-      if (!res.ok) return null;
-
-      const data = await res.json();
-      const first = data.results && data.results[0] ? data.results[0] : null;
-      this.cache.set(cacheKey, first);
-      return first;
-    } catch {
-      return null;
-    }
-  }
-
-  async getMovieDetails(tmdbId: number): Promise<TmdbMovieDetails | null> {
-    if (!this.hasApiKey()) return null;
-
-    const cacheKey = `details:${tmdbId}`;
-    if (this.cache.has(cacheKey)) {
-      return this.cache.get(cacheKey);
-    }
-
-    try {
-      const url = new URL(`${this.baseUrl}/movie/${tmdbId}`);
-      url.searchParams.set('api_key', this.apiKey!);
-      url.searchParams.set('append_to_response', 'credits');
-
-      const res = await fetch(url.toString());
-      if (!res.ok) return null;
-
-      const data = await res.json();
-      this.cache.set(cacheKey, data);
-      return data;
-    } catch {
-      return null;
-    }
-  }
-
-  resolvePosterUrl(posterPath?: string | null): string | undefined {
-    if (!posterPath) return undefined;
-    return `${this.imageBaseUrl}${posterPath}`;
-  }
-
-  async enrichMovie(movie: Movie): Promise<Movie> {
-    if (!this.hasApiKey()) return movie;
-
-    const search = await this.searchMovie(movie.title, movie.releaseYear);
-    if (!search) return movie;
-
-    const details = await this.getMovieDetails(search.id);
-    const director = details?.credits?.crew?.find((c) => c.job === 'Director')?.name;
-    const posterUrl = this.resolvePosterUrl(details?.poster_path || search.poster_path);
-    const backdropUrl = search.backdrop_path
-      ? `https://image.tmdb.org/t/p/w1280${search.backdrop_path}`
-      : undefined;
-
-    return {
-      ...movie,
-      tmdbId: search.id,
-      posterUrl: posterUrl || movie.posterUrl,
-      backdropUrl: backdropUrl || movie.backdropUrl,
-      director: director || movie.director,
-      runtimeMinutes: details?.runtime || movie.runtimeMinutes,
-      genres: details?.genres ? details.genres.map((g) => g.name) : movie.genres,
-    };
-  }
-
-  static getAttributionNotice(): string {
-    return 'This product uses the TMDB API but is not endorsed or certified by TMDB.';
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    retryAfterSeconds?: number,
+  ) {
+    super(message);
+    this.name = "TmdbGatewayError";
+    this.status = status;
+    this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
+export interface TmdbGatewayClientOptions {
+  baseUrl?: string;
+  fetcher?: typeof fetch;
+}
+
+export class TmdbClient {
+  private readonly baseUrl: string;
+  private readonly fetcher: typeof fetch;
+
+  constructor(options: TmdbGatewayClientOptions = {}) {
+    this.baseUrl = options.baseUrl?.replace(/\/+$/, "") ?? "";
+    this.fetcher = options.fetcher ?? fetch;
+  }
+
+  async searchMovies(
+    request: TmdbSearchRequest,
+    signal?: AbortSignal,
+  ): Promise<TmdbSearchResponse> {
+    const params = TmdbSearchRequestSchema.parse(request);
+    const query = new URLSearchParams({
+      query: params.query,
+      page: String(params.page),
+    });
+    if (params.year !== undefined) query.set("year", String(params.year));
+
+    return this.request(
+      `/api/tmdb/search?${query.toString()}`,
+      TmdbSearchResponseSchema,
+      signal,
+    );
+  }
+
+  async getMovieDetails(
+    tmdbId: number,
+    signal?: AbortSignal,
+  ): Promise<TmdbMovie> {
+    if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0) {
+      throw new TmdbGatewayError(400, "invalid_tmdb_id", "Invalid movie ID.");
+    }
+
+    return this.request(`/api/tmdb/movies/${tmdbId}`, TmdbMovieSchema, signal);
+  }
+
+  toMovieRecord(movie: TmdbMovie, id: string): Movie {
+    return {
+      id,
+      tmdbId: movie.tmdbId,
+      title: movie.title,
+      originalTitle: movie.originalTitle,
+      releaseDate: movie.releaseDate ?? undefined,
+      releaseYear: movie.releaseYear ?? undefined,
+      overview: movie.overview,
+      posterPath: movie.posterPath,
+      backdropPath: movie.backdropPath,
+      posterUrl: tmdbPosterImageUrl(movie.posterPath, "preview") ?? "",
+      backdropUrl: tmdbBackdropImageUrl(movie.backdropPath, "preview"),
+      director: movie.director ?? undefined,
+      runtimeMinutes: movie.runtimeMinutes ?? undefined,
+      genres: movie.genres,
+    };
+  }
+
+  private async request<T>(
+    path: string,
+    schema: { parse(value: unknown): T },
+    signal?: AbortSignal,
+  ): Promise<T> {
+    let response: Response;
+    try {
+      response = await this.fetcher(`${this.baseUrl}${path}`, {
+        headers: { Accept: "application/json" },
+        signal,
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new TmdbGatewayError(
+        0,
+        "network_error",
+        "Could not reach ReelStory movie search.",
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+
+    if (!response.ok) {
+      const errorBody = body as TmdbGatewayErrorBody | null;
+      throw new TmdbGatewayError(
+        response.status,
+        errorBody?.error?.code ?? "request_failed",
+        errorBody?.error?.message ?? "Movie request failed.",
+        errorBody?.error?.retryAfterSeconds,
+      );
+    }
+
+    try {
+      return schema.parse(body);
+    } catch {
+      throw new TmdbGatewayError(
+        502,
+        "invalid_response",
+        "ReelStory received invalid movie data.",
+      );
+    }
+  }
+}

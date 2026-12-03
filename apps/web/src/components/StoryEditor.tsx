@@ -13,6 +13,7 @@ import type { StoryDocument, StoryElement } from '@reelstory/validation';
 import type { FilmWithActivity } from '@/data/mockFilms';
 import type { Movie } from '@reelstory/validation';
 import { storyTemplates } from '@reelstory/ui-tokens';
+import { tmdbPosterImageUrl } from '@reelstory/movie-providers';
 
 interface StoryEditorProps {
   film: FilmWithActivity;
@@ -401,7 +402,18 @@ export function StoryEditor(props: StoryEditorProps) {
     setIsExporting(true);
     setErrorMessage(null);
     try {
-      const blob = await rasterizeSvgToBlob(svg, {
+      const exportDocument: StoryDocument = {
+        ...document,
+        elements: document.elements.map((element) => {
+          if (element.type !== 'poster') return element;
+          const posterPath = element.metadata?.posterPath;
+          if (typeof posterPath !== 'string') return element;
+          const originalUrl = tmdbPosterImageUrl(posterPath, 'export');
+          return originalUrl ? { ...element, content: originalUrl } : element;
+        }),
+      };
+      const exportSvg = renderStoryDocumentToSvg(exportDocument);
+      const blob = await rasterizeSvgToBlob(exportSvg, {
         format: 'png',
         width: document.canvas.width,
         height: document.canvas.height,

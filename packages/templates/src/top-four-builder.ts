@@ -122,10 +122,11 @@ export function buildTopFourStoryDocument(
         stroke: "rgba(255,255,255,0.12)",
         strokeWidth: 2,
       },
-      content: movie.posterUrl,
+      content: movie.posterUrl ?? "",
       metadata: {
         movieTitle: movie.title,
         releaseYear: movie.releaseYear,
+        posterPath: movie.posterPath ?? null,
         slotIndex: i,
       },
     });
@@ -149,7 +150,7 @@ export function buildTopFourStoryDocument(
         letterSpacing: "0.12em",
         textAlign: "center",
       },
-      content: `${movie.title.slice(0, 24)} (${movie.releaseYear})`,
+      content: `${movie.title.slice(0, 24)}${movie.releaseYear ? ` (${movie.releaseYear})` : ""}`,
     });
   }
 

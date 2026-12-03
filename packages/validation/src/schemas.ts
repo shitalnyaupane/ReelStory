@@ -1,13 +1,18 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const MovieSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
-  releaseYear: z.number().int().min(1880).max(2100),
+  originalTitle: z.string().optional(),
+  releaseDate: z.string().optional(),
+  releaseYear: z.number().int().min(1880).max(2100).optional(),
   tmdbId: z.number().int().optional(),
+  posterPath: z.string().nullable().optional(),
+  backdropPath: z.string().nullable().optional(),
+  overview: z.string().optional(),
   letterboxdSlug: z.string().optional(),
   letterboxdUri: z.string().url().optional(),
-  posterUrl: z.string().url().or(z.string().min(1)),
+  posterUrl: z.string().url().or(z.string().min(1)).or(z.literal("")),
   backdropUrl: z.string().url().optional(),
   director: z.string().optional(),
   runtimeMinutes: z.number().int().positive().optional(),
@@ -16,22 +21,55 @@ export const MovieSchema = z.object({
 
 export type Movie = z.infer<typeof MovieSchema>;
 
+export const TmdbMovieSchema = z.object({
+  tmdbId: z.number().int().positive(),
+  title: z.string().min(1),
+  originalTitle: z.string().min(1),
+  releaseDate: z.string().nullable(),
+  releaseYear: z.number().int().min(1880).max(2100).nullable(),
+  overview: z.string(),
+  posterPath: z.string().nullable(),
+  backdropPath: z.string().nullable(),
+  director: z.string().nullable().optional(),
+  runtimeMinutes: z.number().int().positive().nullable().optional(),
+  genres: z.array(z.string()),
+});
+
+export type TmdbMovie = z.infer<typeof TmdbMovieSchema>;
+
+export const TmdbSearchRequestSchema = z.object({
+  query: z.string().trim().min(1).max(100),
+  page: z.coerce.number().int().min(1).max(100).default(1),
+  year: z.coerce.number().int().min(1880).max(2100).optional(),
+});
+
+export type TmdbSearchRequest = z.infer<typeof TmdbSearchRequestSchema>;
+
+export const TmdbSearchResponseSchema = z.object({
+  page: z.number().int().positive(),
+  totalPages: z.number().int().nonnegative(),
+  totalResults: z.number().int().nonnegative(),
+  results: z.array(TmdbMovieSchema),
+});
+
+export type TmdbSearchResponse = z.infer<typeof TmdbSearchResponseSchema>;
+
 export const ActivityTypeSchema = z.enum([
-  'watch',
-  'like',
-  'review',
-  'rating',
-  'top_four',
+  "watch",
+  "like",
+  "review",
+  "rating",
+  "top_four",
 ]);
 
 export type ActivityType = z.infer<typeof ActivityTypeSchema>;
 
 export const ActivitySourceSchema = z.enum([
-  'letterboxd_csv',
-  'letterboxd_rss',
-  'letterboxd_api',
-  'manual',
-  'tmdb',
+  "letterboxd_csv",
+  "letterboxd_rss",
+  "letterboxd_api",
+  "manual",
+  "tmdb",
 ]);
 
 export type ActivitySource = z.infer<typeof ActivitySourceSchema>;
@@ -69,10 +107,10 @@ export type ImportedProfile = z.infer<typeof ImportedProfileSchema>;
 export const ProfileInputSchema = z
   .string()
   .trim()
-  .min(1, 'Username or Letterboxd URL required')
+  .min(1, "Username or Letterboxd URL required")
   .transform((val) => {
-    let cleaned = val.replace(/\/+$/, '');
-    if (cleaned.includes('letterboxd.com/')) {
+    let cleaned = val.replace(/\/+$/, "");
+    if (cleaned.includes("letterboxd.com/")) {
       const match = cleaned.match(/letterboxd\.com\/([a-zA-Z0-9_\-]+)/i);
       if (match && match[1]) {
         return {
@@ -82,7 +120,7 @@ export const ProfileInputSchema = z
         };
       }
     }
-    const username = cleaned.replace(/^@/, '').toLowerCase();
+    const username = cleaned.replace(/^@/, "").toLowerCase();
     return {
       username,
       profileUrl: `https://letterboxd.com/${username}/`,
@@ -94,7 +132,7 @@ export const LetterboxdDiaryRowSchema = z.object({
   Date: z.string().optional(),
   Name: z.string().min(1),
   Year: z.string().transform((v) => parseInt(v, 10) || 0),
-  'Letterboxd URI': z.string().optional(),
+  "Letterboxd URI": z.string().optional(),
   Rating: z
     .string()
     .optional()
@@ -102,16 +140,16 @@ export const LetterboxdDiaryRowSchema = z.object({
   Rewatch: z
     .string()
     .optional()
-    .transform((v) => v?.toLowerCase() === 'yes'),
+    .transform((v) => v?.toLowerCase() === "yes"),
   Tags: z.string().optional(),
-  'Watched Date': z.string().optional(),
+  "Watched Date": z.string().optional(),
 });
 
 export const LetterboxdRatingsRowSchema = z.object({
   Date: z.string().optional(),
   Name: z.string().min(1),
   Year: z.string().transform((v) => parseInt(v, 10) || 0),
-  'Letterboxd URI': z.string().optional(),
+  "Letterboxd URI": z.string().optional(),
   Rating: z.string().transform((v) => parseFloat(v) || 0),
 });
 
@@ -119,14 +157,14 @@ export const LetterboxdWatchedRowSchema = z.object({
   Date: z.string().optional(),
   Name: z.string().min(1),
   Year: z.string().transform((v) => parseInt(v, 10) || 0),
-  'Letterboxd URI': z.string().optional(),
+  "Letterboxd URI": z.string().optional(),
 });
 
 export const LetterboxdReviewsRowSchema = z.object({
   Date: z.string().optional(),
   Name: z.string().min(1),
   Year: z.string().transform((v) => parseInt(v, 10) || 0),
-  'Letterboxd URI': z.string().optional(),
+  "Letterboxd URI": z.string().optional(),
   Rating: z
     .string()
     .optional()
@@ -134,10 +172,10 @@ export const LetterboxdReviewsRowSchema = z.object({
   Rewatch: z
     .string()
     .optional()
-    .transform((v) => v?.toLowerCase() === 'yes'),
+    .transform((v) => v?.toLowerCase() === "yes"),
   Review: z.string().optional(),
   Tags: z.string().optional(),
-  'Watched Date': z.string().optional(),
+  "Watched Date": z.string().optional(),
 });
 
 export const ElementRectSchema = z.object({
@@ -159,8 +197,8 @@ export const ElementStyleSchema = z.object({
   fontFamily: z.string().optional(),
   fontSize: z.number().positive().optional(),
   fontWeight: z.string().optional(),
-  fontStyle: z.enum(['normal', 'italic']).optional(),
-  textAlign: z.enum(['left', 'center', 'right']).optional(),
+  fontStyle: z.enum(["normal", "italic"]).optional(),
+  textAlign: z.enum(["left", "center", "right"]).optional(),
   letterSpacing: z.string().optional(),
   lineHeight: z.number().optional(),
   borderRadius: z.number().nonnegative().optional(),
@@ -172,13 +210,13 @@ export const ElementStyleSchema = z.object({
 export type ElementStyle = z.infer<typeof ElementStyleSchema>;
 
 export const StoryElementTypeSchema = z.enum([
-  'poster',
-  'text',
-  'rating_stars',
-  'date_badge',
-  'grain',
-  'shape',
-  'footer_mark',
+  "poster",
+  "text",
+  "rating_stars",
+  "date_badge",
+  "grain",
+  "shape",
+  "footer_mark",
 ]);
 
 export type StoryElementType = z.infer<typeof StoryElementTypeSchema>;
@@ -198,8 +236,8 @@ export type StoryElement = z.infer<typeof StoryElementSchema>;
 export const StoryCanvasSchema = z.object({
   width: z.number().int().positive().default(1080),
   height: z.number().int().positive().default(1920),
-  aspectRatio: z.enum(['9:16', '1:1', '1080:566']).default('9:16'),
-  backgroundColor: z.string().default('#0A0A0C'),
+  aspectRatio: z.enum(["9:16", "1:1", "1080:566"]).default("9:16"),
+  backgroundColor: z.string().default("#0A0A0C"),
   backgroundGradient: z.string().optional(),
   backgroundImageUrl: z.string().optional(),
   safeZones: z
@@ -213,7 +251,7 @@ export const StoryCanvasSchema = z.object({
 export type StoryCanvas = z.infer<typeof StoryCanvasSchema>;
 
 export const StoryDocumentSchema = z.object({
-  version: z.literal('1.0.0'),
+  version: z.literal("1.0.0"),
   id: z.string().min(1),
   templateId: z.string().min(1),
   title: z.string().min(1),
@@ -228,4 +266,3 @@ export const StoryDocumentSchema = z.object({
 });
 
 export type StoryDocument = z.infer<typeof StoryDocumentSchema>;
-

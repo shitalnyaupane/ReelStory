@@ -234,7 +234,9 @@ export class IndexedDbStorageAdapter implements IStorageAdapter {
         const req = store.get("main");
         req.onsuccess = () => {
           if (req.result) {
-            const { key, ...rest } = req.result;
+            const rest = { ...req.result };
+            delete rest.key;
+            delete rest.tmdbApiKey;
             resolve(rest as UserSettings);
           } else {
             resolve({

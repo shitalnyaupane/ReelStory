@@ -1,6 +1,7 @@
 import React from 'react';
 import type { FilmWithActivity } from '../data/mockFilms';
 import { Clapperboard, Star } from 'lucide-react';
+import { moviePosterUrl } from '@reelstory/movie-providers';
 
 interface StoryPromptStripProps {
   item: FilmWithActivity;
@@ -9,6 +10,7 @@ interface StoryPromptStripProps {
 
 export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps) {
   const { movie, activity } = item;
+  const posterUrl = moviePosterUrl(movie, 'thumbnail');
   const loggedDate = activity.watchedDate || activity.loggedDate.slice(0, 10);
   const parsedDate = new Date(`${loggedDate}T00:00:00Z`);
   const dateLabel = Number.isNaN(parsedDate.getTime())
@@ -25,13 +27,19 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
     >
       <div className="flex items-center gap-4 min-w-0">
         <div className="relative w-14 h-20 rounded-sm overflow-hidden bg-elev border border-white/10 shrink-0 shadow-sm">
-          <img
-            src={movie.posterUrl}
-            alt={`Poster for ${movie.title} (${movie.releaseYear})`}
-            width={56}
-            height={80}
-            className="w-full h-full object-cover"
-          />
+          {posterUrl ? (
+            <img
+              src={posterUrl}
+              alt={`Poster for ${movie.title}${movie.releaseYear ? ` (${movie.releaseYear})` : ''}`}
+              width={56}
+              height={80}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="flex h-full items-center justify-center px-1 text-center text-[9px] text-muted">
+              No poster
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col min-w-0">
@@ -43,7 +51,8 @@ export function StoryPromptStrip({ item, onCreateStory }: StoryPromptStripProps)
               {movie.title}
             </h3>
             <span className="font-mono text-xs text-muted tracking-wide">
-              {movie.releaseYear} • {movie.director}
+              {movie.releaseYear ?? 'Year unavailable'}
+              {movie.director ? ` • ${movie.director}` : ''}
             </span>
           </div>
           {activity.rating && (
