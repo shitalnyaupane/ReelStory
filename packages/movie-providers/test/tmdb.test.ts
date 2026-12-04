@@ -319,4 +319,26 @@ describe("TMDB gateway client", () => {
     ).toBe("2020");
     expect(input).not.toContain(tokenSentinel);
   });
+
+  it("calls the fetcher without binding the client as this", async () => {
+    let receivedThis: unknown = "not-called";
+    const clientFetch = function (this: unknown) {
+      receivedThis = this;
+      return Promise.resolve(
+        jsonResponse({
+          page: 1,
+          totalPages: 1,
+          totalResults: 0,
+          results: [],
+        }),
+      );
+    };
+    const client = new TmdbClient({
+      fetcher: clientFetch as unknown as typeof fetch,
+    });
+
+    await client.searchMovies({ query: "film", page: 1 });
+
+    expect(receivedThis).toBeUndefined();
+  });
 });
