@@ -233,7 +233,7 @@ export function buildStoryDocument(
       aspectRatio: options.aspectRatio || "9:16",
       backgroundColor: bg,
       backgroundGradient: gradient,
-      safeZones: { top: 250, bottom: 250 },
+      safeZones: { top: 250, bottom: 250, left: 65, right: 65 },
     },
     elements,
     metadata: {

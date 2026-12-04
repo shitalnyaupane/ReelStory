@@ -9,10 +9,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@reelstory/core": "workspace:*",
+    "@reelstory/movie-providers": "workspace:*",
     "@reelstory/ui-tokens": "workspace:*",
     "@reelstory/validation": "workspace:*"
   },

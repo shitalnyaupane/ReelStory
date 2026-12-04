@@ -15,7 +15,7 @@ import { TemplateGalleryView } from '@/components/TemplateGalleryView';
 import { SavedProjectsView } from '@/components/SavedProjectsView';
 import { TmdbAttribution } from '@/components/TmdbAttribution';
 import { mockRecentWatches, type FilmWithActivity } from '@/data/mockFilms';
-import { storyTemplates, type TemplatePreset } from '@reelstory/ui-tokens';
+import { storyLayouts, storyTemplates, type TemplatePreset } from '@reelstory/ui-tokens';
 import { IndexedDbStorageAdapter, type StoryProject } from '@reelstory/storage';
 import type { SingleFilmLayout } from '@reelstory/templates';
 import { MovieSchema, type Movie, type FilmActivity, type TmdbMovie } from '@reelstory/validation';
@@ -31,7 +31,7 @@ export default function HomePage() {
   const [openedProject, setOpenedProject] = useState<StoryProject | null>(null);
 
   const [generatorMode, setGeneratorMode] = useState<'single' | 'top4'>('single');
-  const [singleLayout, setSingleLayout] = useState<SingleFilmLayout>('spotlight');
+  const [singleLayout, setSingleLayout] = useState<SingleFilmLayout>('poster');
   const [topFourTitle, setTopFourTitle] = useState('TOP FOUR FAVORITES');
 
   const storage = useMemo(() => new IndexedDbStorageAdapter(), []);
@@ -219,8 +219,18 @@ export default function HomePage() {
           ) : activeTab === 'templates' ? (
             <TemplateGalleryView
               selectedTemplateId={selectedTemplate.id}
+              selectedLayoutId={singleLayout}
               onSelect={(template) => {
                 setSelectedTemplate(template);
+                setOpenedProject(null);
+                setActiveTab('create');
+              }}
+              onSelectLayout={(layout) => {
+                setSingleLayout(layout.id as SingleFilmLayout);
+                const palette = Object.values(storyTemplates).find(
+                  (template) => template.id === layout.defaultPaletteId
+                );
+                if (palette) setSelectedTemplate(palette);
                 setOpenedProject(null);
                 setActiveTab('create');
               }}
@@ -349,25 +359,18 @@ export default function HomePage() {
                         Layout Composition
                       </span>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {(
-                          [
-                            { id: 'spotlight', label: 'Spotlight' },
-                            { id: 'cinematic', label: 'Cinematic' },
-                            { id: 'review', label: 'Review Focus' },
-                            { id: 'minimal', label: 'Minimal Card' },
-                          ] as const
-                        ).map((variant) => (
+                        {storyLayouts.map((variant) => (
                           <button
                             key={variant.id}
                             type="button"
-                            onClick={() => setSingleLayout(variant.id)}
+                            onClick={() => setSingleLayout(variant.id as SingleFilmLayout)}
                             className={`py-2 px-3 rounded-md border text-xs font-medium transition-all text-center ${
                               singleLayout === variant.id
                                 ? 'bg-surface border-accent text-accent font-semibold shadow-sm'
                                 : 'bg-surface/50 border-line text-muted hover:text-text hover:border-line/80'
                             }`}
                           >
-                            {variant.label}
+                            {variant.name}
                           </button>
                         ))}
                       </div>
