@@ -47,7 +47,8 @@ export class TmdbClient {
 
   constructor(options: TmdbGatewayClientOptions = {}) {
     this.baseUrl = options.baseUrl?.replace(/\/+$/, "") ?? "";
-    this.fetcher = options.fetcher ?? fetch;
+    const fetcher = options.fetcher ?? fetch;
+    this.fetcher = (input, init) => fetcher(input, init);
   }
 
   async searchMovies(

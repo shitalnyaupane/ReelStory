@@ -49,9 +49,52 @@ function editable(element: StoryElement): boolean {
   );
 }
 
-function carryTextContent(
+const allLayouts: SingleFilmLayout[] = [
+  "poster",
+  "side-review",
+  "half-and-half",
+  "review-card",
+  "spotlight",
+  "cinematic",
+  "review",
+  "minimal",
+];
+
+function layoutDefaults(
+  movie: Movie,
+  activity: FilmActivity,
+  layoutId: string | undefined,
+  paletteId: StoryPaletteId,
+): StoryDocument[] {
+  const layouts = layoutId ? [layoutId as SingleFilmLayout] : allLayouts;
+
+  return layouts.map((layout) =>
+    buildSingleFilmDocument(movie, activity, {
+      layout,
+      templateId: paletteId,
+    }),
+  );
+}
+
+function isUntouchedDefault(
+  elementId: string,
+  content: string | undefined,
+  defaults: StoryDocument[],
+): boolean {
+  return defaults.some((document) =>
+    document.elements.some(
+      (element) =>
+        element.id === elementId &&
+        editable(element) &&
+        element.content === content,
+    ),
+  );
+}
+
+function carryEditedTextContent(
   next: StoryDocument,
   current: StoryDocument,
+  defaults: StoryDocument[],
 ): StoryDocument {
   const previous = new Map(
     current.elements.map((element) => [element.id, element]),
@@ -64,6 +107,9 @@ function carryTextContent(
       if (!editable(element)) return element;
       const previousElement = previous.get(element.id);
       if (!previousElement || previousElement.content === undefined) {
+        return element;
+      }
+      if (isUntouchedDefault(element.id, previousElement.content, defaults)) {
         return element;
       }
       return { ...element, content: previousElement.content };
@@ -114,7 +160,11 @@ export function switchLayout(
     layout,
     templateId: paletteId,
   });
-  const carried = carryTextContent(next, current);
+  const carried = carryEditedTextContent(
+    next,
+    current,
+    layoutDefaults(movie, activity, current.layoutId, paletteId),
+  );
 
   const textOverride = overriddenTextColor(current, palette);
   const accentOverride = overriddenAccentColor(current, palette);
@@ -170,12 +220,22 @@ export function applyPalette(
   if (!template) return current;
 
   if (current.layoutId) {
+    const paletteId = normalizePaletteId(template.id);
     const next = buildSingleFilmDocument(movie, activity, {
       layout: current.layoutId as SingleFilmLayout,
-      templateId: normalizePaletteId(template.id),
+      templateId: paletteId,
     });
     return {
-      ...carryTextContent(next, current),
+      ...carryEditedTextContent(
+        next,
+        current,
+        layoutDefaults(
+          movie,
+          activity,
+          current.layoutId,
+          normalizePaletteId(current.templateId),
+        ),
+      ),
       metadata: {
         ...next.metadata,
         createdAt: current.metadata.createdAt,
