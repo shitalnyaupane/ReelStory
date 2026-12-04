@@ -7,13 +7,21 @@ import {
   type SingleFilmLayout,
 } from '@reelstory/templates';
 import { renderStoryDocumentToSvg } from '@reelstory/renderer';
-import { downloadImageBlob, rasterizeSvgToBlob } from '@reelstory/export';
 import type { StoryProject, IStorageAdapter } from '@reelstory/storage';
 import type { StoryDocument, StoryElement } from '@reelstory/validation';
 import type { FilmWithActivity } from '@/data/mockFilms';
 import type { Movie } from '@reelstory/validation';
-import { storyTemplates } from '@reelstory/ui-tokens';
-import { tmdbPosterImageUrl } from '@reelstory/movie-providers';
+import { storyLayouts, storyTemplates } from '@reelstory/ui-tokens';
+import { StoryExportPanel } from '@/components/StoryExportPanel';
+import {
+  historyReducer,
+  type HistoryState,
+} from '@/lib/story-editor-history';
+import {
+  applyPalette,
+  switchLayout,
+  updateElement,
+} from '@/lib/story-editor-document';
 
 interface StoryEditorProps {
   film: FilmWithActivity;
@@ -26,61 +34,6 @@ interface StoryEditorProps {
   storageReady: boolean;
   initialProject: StoryProject | null;
   onBack: () => void;
-}
-
-interface HistoryState {
-  past: StoryDocument[];
-  present: StoryDocument;
-  future: StoryDocument[];
-  lastGroup: string | null;
-}
-
-type HistoryAction =
-  | { type: 'update'; document: StoryDocument; group: string }
-  | { type: 'undo' }
-  | { type: 'redo' }
-  | { type: 'replace'; document: StoryDocument };
-
-function historyReducer(state: HistoryState, action: HistoryAction): HistoryState {
-  if (action.type === 'undo') {
-    if (state.past.length === 0) return state;
-    const previous = state.past[state.past.length - 1];
-    if (!previous) return state;
-    return {
-      past: state.past.slice(0, -1),
-      present: previous,
-      future: [state.present, ...state.future],
-      lastGroup: null,
-    };
-  }
-
-  if (action.type === 'redo') {
-    if (state.future.length === 0) return state;
-    const next = state.future[0];
-    if (!next) return state;
-    return {
-      past: [...state.past, state.present].slice(-50),
-      present: next,
-      future: state.future.slice(1),
-      lastGroup: null,
-    };
-  }
-
-  if (action.type === 'replace') {
-    return { past: [], present: action.document, future: [], lastGroup: null };
-  }
-
-  const past =
-    state.lastGroup === action.group
-      ? state.past
-      : [...state.past, state.present].slice(-50);
-
-  return {
-    past,
-    present: action.document,
-    future: [],
-    lastGroup: action.group,
-  };
 }
 
 function createDocument(props: StoryEditorProps): StoryDocument {
@@ -132,26 +85,14 @@ function createDocument(props: StoryEditorProps): StoryDocument {
 }
 
 function getElementLabel(element: StoryElement): string {
+  if (element.id.includes('reviewer')) return 'Reviewer label';
   if (element.id.includes('review')) return 'Review';
   if (element.id.includes('title')) return 'Headline';
+  if (element.id.includes('meta')) return 'Film meta';
   if (element.id.includes('label')) return 'Film label';
   if (element.type === 'date_badge') return 'Eyebrow';
   if (element.type === 'footer_mark') return 'Signature';
   return 'Text';
-}
-
-function updateElement(
-  document: StoryDocument,
-  elementId: string,
-  changes: Partial<StoryElement>
-): StoryDocument {
-  return {
-    ...document,
-    elements: document.elements.map((element) =>
-      element.id === elementId ? { ...element, ...changes } : element
-    ),
-    metadata: { ...document.metadata, updatedAt: new Date().toISOString() },
-  };
 }
 
 export function StoryEditor(props: StoryEditorProps) {
@@ -169,16 +110,17 @@ export function StoryEditor(props: StoryEditorProps) {
   const [projects, setProjects] = useState<StoryProject[]>([]);
   const [projectState, setProjectState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [isSaving, setIsSaving] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [projectId, setProjectId] = useState(props.initialProject?.id ?? initialDocument.id);
   const document = history.present;
+  const isCinematic = Boolean(document.layoutId);
   const svg = useMemo(() => renderStoryDocumentToSvg(document), [document]);
   const selectedTemplate =
     Object.values(storyTemplates).find((template) => template.id === document.templateId) ??
     storyTemplates.noir!;
   const textColor =
+    document.elements.find((element) => element.id === 'el-title')?.style.fill ??
     document.elements.find((element) => element.type === 'text')?.style.fill ??
     selectedTemplate.text;
   const accentColor =
@@ -223,32 +165,25 @@ export function StoryEditor(props: StoryEditorProps) {
   };
 
   const handleTemplateSelect = (nextTemplateId: string) => {
-    const template = Object.values(storyTemplates).find(
-      (candidate) => candidate.id === nextTemplateId
+    const nextDocument = applyPalette(
+      document,
+      props.film.movie,
+      props.film.activity,
+      nextTemplateId
     );
-    if (!template) return;
-    const canvas = { ...document.canvas, backgroundColor: template.bg };
-    delete canvas.backgroundGradient;
-
-    const nextDocument: StoryDocument = {
-      ...document,
-      templateId: template.id,
-      canvas,
-      elements: document.elements.map((element) => ({
-        ...element,
-        style: {
-          ...element.style,
-          fill:
-            element.type === 'rating_stars' || element.type === 'date_badge'
-              ? template.accent
-              : element.type === 'text' || element.type === 'footer_mark'
-                ? template.text
-                : element.style.fill,
-        },
-      })),
-      metadata: { ...document.metadata, updatedAt: new Date().toISOString() },
-    };
+    if (nextDocument === document) return;
     updateDocument(nextDocument, 'template');
+  };
+
+  const handleLayoutSelect = (nextLayout: SingleFilmLayout) => {
+    if (props.mode !== 'single') return;
+    const nextDocument = switchLayout(
+      document,
+      props.film.movie,
+      props.film.activity,
+      nextLayout
+    );
+    updateDocument(nextDocument, 'layout');
   };
 
   const handleColorChange = (kind: 'background' | 'text' | 'accent', color: string) => {
@@ -398,36 +333,6 @@ export function StoryEditor(props: StoryEditorProps) {
     setErrorMessage(null);
   };
 
-  const handleExport = async () => {
-    setIsExporting(true);
-    setErrorMessage(null);
-    try {
-      const exportDocument: StoryDocument = {
-        ...document,
-        elements: document.elements.map((element) => {
-          if (element.type !== 'poster') return element;
-          const posterPath = element.metadata?.posterPath;
-          if (typeof posterPath !== 'string') return element;
-          const originalUrl = tmdbPosterImageUrl(posterPath, 'export');
-          return originalUrl ? { ...element, content: originalUrl } : element;
-        }),
-      };
-      const exportSvg = renderStoryDocumentToSvg(exportDocument);
-      const blob = await rasterizeSvgToBlob(exportSvg, {
-        format: 'png',
-        width: document.canvas.width,
-        height: document.canvas.height,
-      });
-      const slug = document.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      downloadImageBlob(blob, `${slug || 'reelstory-story'}.png`);
-      setMessage('PNG downloaded.');
-    } catch {
-      setErrorMessage('PNG export failed. Try again after the preview finishes loading.');
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   return (
     <section className="flex flex-col gap-6" aria-labelledby="editor-heading">
       <header className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -471,14 +376,6 @@ export function StoryEditor(props: StoryEditorProps) {
           >
             {isSaving ? 'Saving…' : 'Save story'}
           </button>
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={isExporting}
-            className="min-h-11 border border-accent px-4 text-sm font-semibold text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isExporting ? 'Exporting…' : 'Export PNG'}
-          </button>
         </div>
       </header>
 
@@ -509,6 +406,39 @@ export function StoryEditor(props: StoryEditorProps) {
         </section>
 
         <aside className="flex min-w-0 flex-col gap-5">
+          {props.mode === 'single' && (
+            <section className="border-b border-line pb-5">
+              <h2 className="font-display text-2xl text-text">Composition</h2>
+              <p className="mt-1 text-sm text-muted">
+                Switch layouts without retyping your title, review, or labels.
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {storyLayouts.map((layout) => {
+                  const selected = isCinematic
+                    ? document.layoutId === layout.id
+                    : !layout.cinematic && !isCinematic &&
+                      props.singleLayout === layout.id;
+                  return (
+                    <button
+                      type="button"
+                      key={layout.id}
+                      onClick={() => handleLayoutSelect(layout.id as SingleFilmLayout)}
+                      aria-pressed={selected}
+                      title={layout.description}
+                      className={`min-h-11 border px-3 text-left text-sm transition-colors ${
+                        selected
+                          ? 'border-accent bg-surface text-text'
+                          : 'border-line text-muted hover:border-muted hover:text-text'
+                      }`}
+                    >
+                      {layout.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           <section className="border-b border-line pb-5">
             <h2 className="font-display text-2xl text-text">Templates</h2>
             <p className="mt-1 text-sm text-muted">
@@ -586,43 +516,45 @@ export function StoryEditor(props: StoryEditorProps) {
             </div>
           </section>
 
-          <section className="border-b border-line pb-5">
-            <h2 className="font-display text-2xl text-text">Poster arrangement</h2>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {!isMultiPoster ? (
-                ([
-                  ['left', 'Left'],
-                  ['center', 'Center'],
-                  ['right', 'Right'],
-                ] as const).map(([value, label]) => (
-                  <button
-                    type="button"
-                    key={value}
-                    onClick={() => handleArrangement(value)}
-                    disabled={posterElements.length === 0}
-                    className="min-h-11 border border-line px-4 text-sm text-text hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {label}
-                  </button>
-                ))
-              ) : (
-                ([
-                  ['grid', '2 × 2 grid'],
-                  ['row', 'Film strip'],
-                ] as const).map(([value, label]) => (
-                  <button
-                    type="button"
-                    key={value}
-                    onClick={() => handleArrangement(value)}
-                    disabled={posterElements.length === 0}
-                    className="min-h-11 border border-line px-4 text-sm text-text hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {label}
-                  </button>
-                ))
-              )}
-            </div>
-          </section>
+          {!isCinematic && (
+            <section className="border-b border-line pb-5">
+              <h2 className="font-display text-2xl text-text">Poster arrangement</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {!isMultiPoster ? (
+                  ([
+                    ['left', 'Left'],
+                    ['center', 'Center'],
+                    ['right', 'Right'],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      type="button"
+                      key={value}
+                      onClick={() => handleArrangement(value)}
+                      disabled={posterElements.length === 0}
+                      className="min-h-11 border border-line px-4 text-sm text-text hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {label}
+                    </button>
+                  ))
+                ) : (
+                  ([
+                    ['grid', '2 × 2 grid'],
+                    ['row', 'Film strip'],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      type="button"
+                      key={value}
+                      onClick={() => handleArrangement(value)}
+                      disabled={posterElements.length === 0}
+                      className="min-h-11 border border-line px-4 text-sm text-text hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {label}
+                    </button>
+                  ))
+                )}
+              </div>
+            </section>
+          )}
 
           <section className="border-b border-line pb-5">
             <h2 className="font-display text-2xl text-text">Text</h2>
@@ -665,6 +597,8 @@ export function StoryEditor(props: StoryEditorProps) {
               ))}
             </div>
           </section>
+
+          <StoryExportPanel document={document} />
 
           <section>
             <h2 className="font-display text-2xl text-text">Saved stories</h2>

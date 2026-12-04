@@ -1,0 +1,167 @@
+"use client";
+
+import { useState } from "react";
+import type { StickerFormat, StoryExportMode } from "@reelstory/export";
+import type { StoryDocument } from "@reelstory/validation";
+import { downloadStoryExport, hasPosterImage } from "@/lib/export-story";
+
+interface StoryExportPanelProps {
+  document: StoryDocument;
+}
+
+const modeLabels: Record<StoryExportMode, string> = {
+  complete: "Download Complete Story",
+  background: "Download Background",
+  "poster-sticker": "Download Poster Sticker",
+};
+
+const modeMessages: Record<StoryExportMode, string> = {
+  complete: "Complete story downloaded at 1080 × 1920.",
+  background: "Background downloaded without the poster layer.",
+  "poster-sticker": "Transparent poster sticker downloaded.",
+};
+
+export function StoryExportPanel({ document }: StoryExportPanelProps) {
+  const [busyMode, setBusyMode] = useState<StoryExportMode | null>(null);
+  const [stickerFormat, setStickerFormat] =
+    useState<StickerFormat>("cropped");
+  const [message, setMessage] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const posterAvailable = hasPosterImage(document);
+
+  const runExport = async (mode: StoryExportMode) => {
+    setBusyMode(mode);
+    setMessage(null);
+    setError(null);
+    setWarnings([]);
+
+    try {
+      const result = await downloadStoryExport(document, {
+        mode,
+        stickerFormat,
+      });
+      setWarnings(result.warnings);
+      setMessage(
+        `${modeMessages[mode]} ${result.width} × ${result.height}px.`,
+      );
+    } catch {
+      setError(
+        "Export failed. Check your connection, let the preview finish loading, and try again.",
+      );
+    } finally {
+      setBusyMode(null);
+    }
+  };
+
+  return (
+    <section className="border-b border-line pb-5" aria-labelledby="export-heading">
+      <h2 id="export-heading" className="font-display text-2xl text-text">
+        Prepare for Instagram
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        Download the story, the background, or the transparent poster. Instagram
+        cannot import a positioned sticker automatically, so you place the
+        poster yourself in the story editor.
+      </p>
+
+      <div className="mt-4 flex flex-col gap-2">
+        {(["complete", "background", "poster-sticker"] as const).map((mode) => {
+          const disabled =
+            Boolean(busyMode) || (mode === "poster-sticker" && !posterAvailable);
+          return (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => runExport(mode)}
+              disabled={disabled}
+              aria-busy={busyMode === mode}
+              className="min-h-11 border border-accent px-4 text-left text-sm font-semibold text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busyMode === mode ? "Preparing…" : modeLabels[mode]}
+            </button>
+          );
+        })}
+      </div>
+
+      {!posterAvailable && (
+        <p className="mt-2 text-xs text-muted">
+          Poster sticker is unavailable because this film has no poster image.
+          Complete story and background exports still work.
+        </p>
+      )}
+
+      <fieldset className="mt-4">
+        <legend className="text-sm text-text">Poster sticker format</legend>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          {(
+            [
+              ["cropped", "Cropped (5% padding)"],
+              ["full-canvas", "Full canvas (1080 × 1920)"],
+            ] as const
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className={`flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-sm ${
+                stickerFormat === value
+                  ? "border-accent text-text"
+                  : "border-line text-muted"
+              }`}
+            >
+              <input
+                type="radio"
+                name="sticker-format"
+                value={value}
+                checked={stickerFormat === value}
+                onChange={() => setStickerFormat(value)}
+                className="accent-accent"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <p className="mt-3 text-xs leading-relaxed text-muted">
+        In Instagram: add your background photo, then use the sticker tool to
+        add the transparent poster PNG. Move, scale, and rotate it to match the
+        intended placement. The poster file has real transparency around its
+        edges.
+      </p>
+
+      {message && (
+        <p role="status" className="mt-3 border border-line bg-surface px-3 py-2 text-sm text-text">
+          {message}
+        </p>
+      )}
+
+      {warnings.length > 0 && (
+        <div
+          role="alert"
+          className="mt-3 border border-amber-700 bg-amber-950/40 px-3 py-2 text-sm text-amber-100"
+        >
+          <p className="font-semibold">Export warning</p>
+          <ul className="mt-1 list-disc pl-5">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-3 border border-red-700 bg-red-950/40 px-3 py-2 text-sm text-red-100"
+        >
+          {error}
+        </p>
+      )}
+
+      <p className="mt-3 text-xs text-muted">
+        Native Instagram sharing is not part of this web build. These files are
+        prepared for manual posting.
+      </p>
+    </section>
+  );
+}

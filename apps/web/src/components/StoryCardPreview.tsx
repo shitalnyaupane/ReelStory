@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { FilmWithActivity } from '@/data/mockFilms';
 import type { Movie, StoryDocument } from '@reelstory/validation';
 import type { TemplatePreset } from '@reelstory/ui-tokens';
@@ -10,8 +10,7 @@ import {
   type SingleFilmLayout,
 } from '@reelstory/templates';
 import { renderStoryDocumentToSvg } from '@reelstory/renderer';
-import { rasterizeSvgToBlob, downloadImageBlob } from '@reelstory/export';
-import { tmdbPosterImageUrl } from '@reelstory/movie-providers';
+import { downloadStoryExport } from '@/lib/export-story';
 import { Download, Loader2, Check } from 'lucide-react';
 
 interface StoryCardPreviewProps {
@@ -34,6 +33,9 @@ export function StoryCardPreview({
   const [isExporting, setIsExporting] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [showSafeZones, setShowSafeZones] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [exportWarning, setExportWarning] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const templateKey = (
     template.id === 'film-stock'
@@ -63,39 +65,23 @@ export function StoryCardPreview({
     return renderStoryDocumentToSvg(storyDoc, { showSafeZones });
   }, [storyDoc, showSafeZones]);
 
-  const handleExport = async (format: 'png' | 'jpeg') => {
+  const handleExport = async () => {
     setIsExporting(true);
     setDownloadSuccess(false);
+    setExportMessage(null);
+    setExportWarning(null);
+    setExportError(null);
 
     try {
-      const exportDocument: StoryDocument = {
-        ...storyDoc,
-        elements: storyDoc.elements.map((element) => {
-          if (element.type !== 'poster') return element;
-          const posterPath = element.metadata?.posterPath;
-          if (typeof posterPath !== 'string') return element;
-          const originalUrl = tmdbPosterImageUrl(posterPath, 'export');
-          return originalUrl ? { ...element, content: originalUrl } : element;
-        }),
-      };
-      const exportSvg = renderStoryDocumentToSvg(exportDocument, { showSafeZones: false });
-      const blob = await rasterizeSvgToBlob(exportSvg, {
-        format,
-        width: 1080,
-        height: 1920,
-        quality: 0.95,
-      });
-
-      const titleSlug = (
-        mode === 'top4' ? 'top-four' : singleFilm.movie.title
-      ).toLowerCase().replace(/[^a-z0-9]+/g, '-');
-
-      const fileName = `${titleSlug}-reelstory.${format}`;
-      downloadImageBlob(blob, fileName);
+      const result = await downloadStoryExport(storyDoc, { mode: 'complete' });
       setDownloadSuccess(true);
+      setExportMessage(`Downloaded ${result.width} × ${result.height}px.`);
+      setExportWarning(
+        result.warnings.length > 0 ? result.warnings.join(' ') : null
+      );
       setTimeout(() => setDownloadSuccess(false), 3000);
-    } catch (err) {
-      console.error('Export failed:', err);
+    } catch {
+      setExportError('Export failed. Let the preview finish loading and try again.');
     } finally {
       setIsExporting(false);
     }
@@ -117,7 +103,7 @@ export function StoryCardPreview({
               ? 'bg-red-500/30 text-red-300 border border-red-500/50'
               : 'bg-black/60 text-muted/70 hover:text-text border border-white/10'
           }`}
-          title="Toggle Instagram Safe Zones (250px top & bottom)"
+          title={`Toggle Instagram Safe Zones (${storyDoc.canvas.safeZones.top}px top & ${storyDoc.canvas.safeZones.bottom}px bottom)`}
         >
           {showSafeZones ? 'Zones On' : 'Safe Zones'}
         </button>
@@ -125,12 +111,12 @@ export function StoryCardPreview({
 
       <div className="w-full max-w-[340px] flex items-center justify-between gap-2">
         <span className="font-mono text-xs text-muted">
-          1080 × 1920 • 9:16 Story
+          {storyDoc.canvas.width} × {storyDoc.canvas.height} • 9:16 Story
         </span>
 
         <button
           type="button"
-          onClick={() => handleExport('png')}
+          onClick={handleExport}
           disabled={isExporting}
           className="px-3.5 py-1.5 rounded-pill bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs transition-all shadow-accent disabled:opacity-50 inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-accent active:scale-95"
           title="Download full 1080x1920 PNG for Instagram Story"
@@ -153,6 +139,30 @@ export function StoryCardPreview({
           )}
         </button>
       </div>
+
+      {exportMessage && (
+        <p className="w-full max-w-[340px] text-center text-xs text-muted">
+          {exportMessage}
+        </p>
+      )}
+
+      {exportWarning && (
+        <p
+          role="alert"
+          className="w-full max-w-[340px] border border-amber-700 bg-amber-950/40 px-2 py-1 text-center text-xs text-amber-100"
+        >
+          Export warning: {exportWarning}
+        </p>
+      )}
+
+      {exportError && (
+        <p
+          role="alert"
+          className="w-full max-w-[340px] border border-red-700 bg-red-950/40 px-2 py-1 text-center text-xs text-red-100"
+        >
+          {exportError}
+        </p>
+      )}
     </div>
   );
 }

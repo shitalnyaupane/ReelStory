@@ -1,0 +1,10 @@
+ReelStory embeds Latin-subset WOFF2 builds of the following fonts in exported SVG files only.
+
+- Cormorant Garamond, Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+- Inter, Copyright 2016 The Inter Project Authors (github.com/rsms/inter)
+- JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors (github.com/JetBrains/JetBrainsMono)
+
+Source files were downloaded from Google Fonts.
+
+All three font families are licensed under the SIL Open Font License, Version 1.1.
+The full license text is in OFL.txt in this directory.

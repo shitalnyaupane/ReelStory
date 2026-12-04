@@ -4,9 +4,15 @@ import type {
   StoryDocument,
   StoryElement,
 } from "@reelstory/validation";
+import {
+  isCinematicLayoutId,
+  type CinematicLayoutId,
+} from "@reelstory/ui-tokens";
+import { buildCinematicDocument } from "./cinematic-templates";
 import { computePosterGlowPalette } from "./poster-glow";
 
-export type SingleFilmLayout = "spotlight" | "cinematic" | "review" | "minimal";
+export type SingleFilmLayout =
+  "spotlight" | "cinematic" | "review" | "minimal" | CinematicLayoutId;
 
 export interface SingleFilmOptions {
   layout?: SingleFilmLayout;
@@ -22,6 +28,16 @@ export function buildSingleFilmDocument(
   options: SingleFilmOptions = {},
 ): StoryDocument {
   const layout = options.layout || "spotlight";
+
+  if (isCinematicLayoutId(layout)) {
+    return buildCinematicDocument(movie, activity, {
+      layout,
+      templateId: options.templateId,
+      customTitle: options.customTitle,
+      customReview: options.customReview,
+    });
+  }
+
   const templateId = options.templateId || "noir";
   const canvasWidth = 1080;
   const canvasHeight = options.aspectRatio === "1:1" ? 1080 : 1920;
@@ -497,7 +513,7 @@ export function buildSingleFilmDocument(
       aspectRatio: options.aspectRatio || "9:16",
       backgroundColor: bg,
       backgroundGradient: gradient,
-      safeZones: { top: 250, bottom: 250 },
+      safeZones: { top: 250, bottom: 250, left: 65, right: 65 },
     },
     elements,
     metadata: {

@@ -205,12 +205,14 @@ export const ElementStyleSchema = z.object({
   shadowColor: z.string().optional(),
   shadowBlur: z.number().optional(),
   shadowOffsetY: z.number().optional(),
+  fit: z.enum(["cover", "contain"]).optional(),
 });
 
 export type ElementStyle = z.infer<typeof ElementStyleSchema>;
 
 export const StoryElementTypeSchema = z.enum([
   "poster",
+  "backdrop",
   "text",
   "rating_stars",
   "date_badge",
@@ -244,8 +246,10 @@ export const StoryCanvasSchema = z.object({
     .object({
       top: z.number().default(250),
       bottom: z.number().default(250),
+      left: z.number().default(65),
+      right: z.number().default(65),
     })
-    .default({ top: 250, bottom: 250 }),
+    .default({ top: 250, bottom: 250, left: 65, right: 65 }),
 });
 
 export type StoryCanvas = z.infer<typeof StoryCanvasSchema>;
@@ -254,6 +258,7 @@ export const StoryDocumentSchema = z.object({
   version: z.literal("1.0.0"),
   id: z.string().min(1),
   templateId: z.string().min(1),
+  layoutId: z.string().min(1).optional(),
   title: z.string().min(1),
   canvas: StoryCanvasSchema,
   elements: z.array(StoryElementSchema),
