@@ -156,6 +156,61 @@ describe("layout switching", () => {
     expect(next.templateId).toBe("midnight");
     expect(next.canvas.backgroundColor).toBe(document.canvas.backgroundColor);
   });
+
+  it("restores each layout's own eyebrow and meta when they were not edited", () => {
+    const poster = buildSingleFilmDocument(movie, activity, {
+      layout: "poster",
+      templateId: "noir",
+    });
+
+    const reviewCard = switchLayout(poster, movie, activity, "review-card");
+    expect(
+      reviewCard.elements.find((element) => element.id === "el-date-header")
+        ?.content,
+    ).toBe("REVIEWED BY YOU • 2026.11.28");
+
+    const backToPoster = switchLayout(reviewCard, movie, activity, "poster");
+    expect(
+      backToPoster.elements.find((element) => element.id === "el-date-header")
+        ?.content,
+    ).toBe("DIARY • 2026.11.28");
+    expect(
+      backToPoster.elements.find((element) => element.id === "el-meta")
+        ?.content,
+    ).toBe("2023 • CELINE SONG • 106 MIN");
+  });
+
+  it("keeps the side review's short meta instead of carrying the poster meta", () => {
+    const poster = buildSingleFilmDocument(movie, activity, {
+      layout: "poster",
+      templateId: "noir",
+    });
+    const sideReview = switchLayout(poster, movie, activity, "side-review");
+
+    expect(
+      sideReview.elements.find((element) => element.id === "el-meta")?.content,
+    ).toBe("CELINE SONG • 2023");
+    expect(
+      sideReview.elements.find((element) => element.id === "el-date-header")
+        ?.content,
+    ).toBe("REVIEW • 2026.11.28");
+  });
+
+  it("still carries deliberately edited text into the next layout", () => {
+    let document = buildSingleFilmDocument(movie, activity, {
+      layout: "poster",
+      templateId: "noir",
+    });
+    document = updateElement(document, "el-date-header", {
+      content: "WATCHED WITH FRIENDS",
+    });
+
+    const sideReview = switchLayout(document, movie, activity, "side-review");
+    expect(
+      sideReview.elements.find((element) => element.id === "el-date-header")
+        ?.content,
+    ).toBe("WATCHED WITH FRIENDS");
+  });
 });
 
 describe("palette switching", () => {
